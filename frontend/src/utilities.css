@@ -1,0 +1,85 @@
+.utColumns,
+.utPair {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.utPair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0;
+}
+.utColumns > section:first-child {
+  max-height: 74vh;
+  padding: 12px;
+}
+.utColumns > section:first-child select,
+.utColumns > section:first-child input {
+  width: 100%;
+}
+.utility textarea,
+.utDiff {
+  width: 100%;
+  height: 36vh;
+  font:
+    13px/1.65 Consolas,
+    monospace;
+  padding: 14px;
+  resize: vertical;
+  background: var(--hover);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  border-radius: 8px;
+  overflow: auto;
+}
+.utility textarea.short {
+  height: 15vh;
+  margin-top: 9px;
+}
+.utDiff {
+  margin-top: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.utDiff mark {
+  color: inherit;
+}
+.utDiff .utPair {
+  margin: 0;
+}
+.utility > section {
+  margin-bottom: 14px;
+}
+.utility h2 {
+  margin-bottom: 4px;
+}
+.utMetric {
+  flex: 1;
+  background: var(--hover);
+  padding: 10px;
+  color: var(--text);
+  border-radius: 8px;
+}
+.utMetric strong {
+  display: block;
+  margin-top: 7px;
+  color: var(--fg);
+  font-size: 21px;
+}
+.utBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 5px;
+}
+.utBar code {
+  width: 32px;
+}
+.utBar div {
+  background: #337dfb;
+  height: 10px;
+  border-radius: 2px;
+}
+.utBar b {
+  margin-left: auto;
+  font-size: 11px;
+}

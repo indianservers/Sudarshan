@@ -1,0 +1,480 @@
+import React, { useState as state, useEffect, lazy, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  LayoutDashboard,
+  FolderKanban,
+  Crosshair,
+  Radio,
+  History,
+  Network,
+  FileSearch,
+  Waypoints,
+  ScrollText,
+  Settings,
+  Compass,
+  Layers,
+  Search,
+  Sun,
+  Moon,
+  Bell,
+  PanelLeft,
+  ChevronDown,
+  Database,
+  Activity,
+  ShieldCheck,
+  X,
+  Pin,
+  Plus,
+  Command,
+  Box,
+  ChevronsUpDown,
+} from "lucide-react";
+import "@fontsource-variable/inter";
+import "./style.css";
+import {
+  api,
+  Context,
+  pref,
+  notice,
+  names,
+  initial,
+  fmt,
+  toast,
+  download,
+} from "./core";
+import Dashboard from "./dashboard";
+import Manage from "./manage";
+import { WorkbenchNav } from "./benchNav";
+const Workbench = lazy(() => import("./bench"));
+const Traffic = lazy(() => import("./traffic"));
+const icons = [
+  LayoutDashboard,
+  FolderKanban,
+  Crosshair,
+  Radio,
+  History,
+  Network,
+  FileSearch,
+  Waypoints,
+  ScrollText,
+  Settings,
+  Compass,
+  Layers,
+];
+export function Mark() {
+  return (
+    <svg
+      className="mark"
+      width="36"
+      height="36"
+      viewBox="-24 -24 48 48"
+      fill="none"
+    >
+      <circle r="18" stroke="#408bff" strokeWidth="2" />
+      {Array.from({ length: 16 }, (_, i) => (
+        <path
+          key={i}
+          transform={"rotate(" + i * 22.5 + ")"}
+          d="M0 -24 L5 -14 L0 -6 L2 -15Z"
+          fill={i % 2 ? "#42ddff" : "#699dff"}
+        />
+      ))}
+      <circle r="5" stroke="#72ddff" strokeWidth="3" />
+    </svg>
+  );
+}
+function App() {
+  const client = useQueryClient(),
+    [pid, setPid] = pref("project", ""),
+    [dark, toggle] = pref("dark", false),
+    [mini, collapse] = pref("mini", false);
+  const projects = useQuery({
+    queryKey: ["projects"],
+    queryFn: () => api("projects"),
+    retry: false,
+  });
+  const p = projects.data?.find((x: any) => x.id === pid) || projects.data?.[0];
+  const message = notice((s) => s.message);
+  return (
+    <div className={dark ? "dark" : ""}>
+      {message && (
+        <div role="status" className="toast">
+          {message}
+        </div>
+      )}
+      {p ? (
+        <Workspace
+          key={p.id}
+          {...{
+            p,
+            projects: projects.data,
+            client,
+            setPid,
+            dark,
+            toggle,
+            mini,
+            collapse,
+          }}
+        />
+      ) : (
+        <div className="splash">
+          <Mark />
+          {projects.error?.message || "SUDARSHANA"}
+        </div>
+      )}
+    </div>
+  );
+}
+function Workspace(props: any) {
+  const { p, projects, client, setPid, dark, toggle, mini, collapse } = props,
+    id = p.id;
+  const [page, setPage] = pref("page" + id, 0),
+    [tabs, setTabs] = pref("tabs" + id, [0]),
+    [pins, pin] = pref("pins" + id, [0]),
+    [palette, show] = state(false),
+    [term, search] = state(""),
+    [f, filter] = state<any>(initial),
+    [selected, select] = state<any>(null),
+    [paused, pause] = state(false),
+    [online, connect] = state(false);
+  const [bridge, transfer] = state<any>({});
+  const change = (values: any) => {
+    select(null);
+    filter({ ...f, page: 0, ...values });
+  };
+  function send(n: number, data: any) {
+    if ((data?.p && data.p !== id) || JSON.stringify(data).length > 300000)
+      return toast("Transfer declined");
+    go(n);
+    transfer({ ...data, p: id, stamp: Date.now() });
+  }
+  const go = (n: number, values: any = {}) => {
+    show(false);
+    search("");
+    transfer({});
+    setPage(n);
+    if (!tabs.includes(n)) setTabs([...tabs, n]);
+    filter({ ...initial, hours: n === 0 ? 24 : 87600, ...values });
+    pause(false);
+    if (n !== 6) select(null);
+  };
+  const refresh = () => client.invalidateQueries({ queryKey: [id] });
+  useEffect(() => {
+    let closed = false,
+      ws: WebSocket,
+      retry: number;
+    function open() {
+      ws = new WebSocket("ws://" + location.host + "/events/" + id);
+      ws.onopen = () => ws.send(sessionStorage.keyToken);
+      ws.onmessage = (e) => {
+        let event = JSON.parse(e.data);
+        if (event.project !== id) return;
+        connect(true);
+        if (event.type === "refresh" && !paused) {
+          refresh();
+          client.invalidateQueries({ queryKey: ["projects"] });
+        }
+      };
+      ws.onclose = () => {
+        if (!closed) {
+          connect(false);
+          retry = window.setTimeout(open, 2500);
+        }
+      };
+    }
+    open();
+    return () => {
+      closed = true;
+      clearTimeout(retry);
+      ws.close();
+    };
+  }, [paused]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        show(true);
+      }
+      if (e.key === "Escape") show(false);
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const [limit] = pref("limit", 100);
+  const result = useQuery({
+    queryKey: [id, f, page === 7, limit],
+    queryFn: () =>
+      api(id + "/data?" + new URLSearchParams({ ...f, ws: page === 7, limit })),
+    placeholderData: (prev: any) => prev,
+    refetchOnWindowFocus: false,
+  });
+  const d = result.data;
+  async function act(action: string, row?: any, note?: string) {
+    await api(id + "/action", { action, id: row?.id, note });
+    await refresh();
+  }
+  async function save(obj: any, create = false) {
+    const next = await api("projects" + (create ? "" : "?p=" + id), obj);
+    await client.invalidateQueries({ queryKey: ["projects"] });
+    await refresh();
+    setPid(next);
+    toast("Project saved");
+  }
+  const exportFile = async (name: string, obj: any) => {
+    await act("Export");
+    download(name, obj);
+  };
+  const openProject = (x: string, n = 0) => {
+    if (x === id) return go(n);
+    localStorage.setItem("page" + x, String(n));
+    const previous = JSON.parse(localStorage.getItem("tabs" + x) || "[0]");
+    localStorage.setItem(
+      "tabs" + x,
+      JSON.stringify([...new Set([...previous, n])]),
+    );
+    setPid(x);
+  };
+  useEffect(() => {
+    document
+      .querySelector(".tabs .current")
+      ?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [page]);
+  const I = icons[page];
+  return (
+    <Context.Provider
+      value={{
+        ...props,
+        d,
+        go,
+        page,
+        f,
+        filter,
+        change,
+        selected,
+        bridge,
+        send,
+        select,
+        act,
+        save,
+        openProject,
+        refresh,
+        paused,
+        pause,
+        exportFile,
+        limit,
+      }}
+    >
+      <div className={"shell " + (mini ? "mini" : "")}>
+        <aside>
+          <div className="brand">
+            <Mark />
+            <strong>SUDARSHANA</strong>
+          </div>
+          <nav>
+            {names.slice(0, 10).map((name, i) => {
+              let Icon = icons[i];
+              return (
+                <React.Fragment key={name}>
+                  {[0, 3, 8].includes(i) && (
+                    <small>
+                      {i === 0
+                        ? "Workspace"
+                        : i === 3
+                          ? "Inspection"
+                          : "System"}
+                    </small>
+                  )}
+                  <button
+                    title={name}
+                    className={page === i ? "active" : ""}
+                    onClick={() => go(i)}
+                  >
+                    <Icon />
+                    {name}
+                  </button>
+                  {i === 3 && (
+                    <button
+                      title="Traffic Analyzer"
+                      className={page === 31 ? "active" : ""}
+                      onClick={() => go(31)}
+                    >
+                      <Activity />
+                      Traffic Analyzer
+                    </button>
+                  )}
+                </React.Fragment>
+              );
+            })}
+            <WorkbenchNav page={page} go={go} />
+          </nav>
+          <div className="spacer" />
+          <button onClick={() => go(10)} title="Setup wizard">
+            <Compass />
+            Setup wizard
+          </button>
+          <div className="company">
+            <ShieldCheck />
+            <div>
+              Indian Servers<small>Private Limited</small>
+            </div>
+          </div>
+        </aside>
+        <main>
+          <header>
+            <button title="Toggle sidebar" onClick={() => collapse(!mini)}>
+              <PanelLeft />
+            </button>
+            <i />
+            <button className="project" onClick={() => go(11)}>
+              <Layers />
+              {p.name}
+              <ChevronsUpDown />
+            </button>
+            <span className="badge">{p.demo ? "Demo" : p.environment}</span>
+            <button className="search" onClick={() => show(true)}>
+              <Search />
+              Search workspace…<kbd>Ctrl K</kbd>
+            </button>
+            <button onClick={() => go(10)}>
+              <em className={d?.running ? "live" : ""} />
+              {d?.running ? "Lab active" : "Local mode"}
+            </button>
+            <i />
+            <button title="Switch theme" onClick={() => toggle(!dark)}>
+              {dark ? <Sun /> : <Moon />}
+            </button>
+            <button title="Notifications" onClick={() => go(8)}>
+              <Bell />
+            </button>
+            <button
+              className="avatar"
+              title="Workspace settings"
+              onClick={() => go(9)}
+            >
+              IS
+            </button>
+          </header>
+          {tabs.length > 1 && (
+            <div className="tabs">
+              {tabs.map((n: number) => (
+                <div
+                  key={n}
+                  draggable
+                  onDragStart={(e) => e.dataTransfer.setData("text", String(n))}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    let v = Number(e.dataTransfer.getData("text"));
+                    if (tabs.includes(v)) {
+                      let a = tabs.filter((t: number) => t !== v);
+                      a.splice(tabs.indexOf(n), 0, v);
+                      setTabs(a);
+                    }
+                  }}
+                  className={page === n ? "current" : ""}
+                >
+                  <button onClick={() => go(n)}>{names[n]}</button>
+                  <button
+                    title={pins.includes(n) ? "Unpin" : "Close"}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      pin([...pins, n]);
+                    }}
+                    onClick={() => {
+                      if (pins.includes(n))
+                        return pin(pins.filter((v: number) => v !== n));
+                      let a = tabs.filter((v: number) => v !== n);
+                      setTabs(a);
+                      if (page === n) {
+                        transfer({});
+                        setPage(a[0]);
+                        pause(false);
+                        select(null);
+                        filter(initial);
+                      }
+                    }}
+                  >
+                    {pins.includes(n) ? <Pin /> : <X />}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <article>
+            {!d ? (
+              result.error?.message || "Loading workspace…"
+            ) : (
+              <Suspense fallback="Loading inspector…">
+                {page >= 12 ? (
+                  <Workbench key={page + ":" + String(bridge.stamp || 0)} />
+                ) : page === 0 ? (
+                  <Dashboard />
+                ) : page >= 3 && page <= 7 ? (
+                  <Traffic />
+                ) : (
+                  <Manage key={page} />
+                )}
+              </Suspense>
+            )}
+          </article>
+          <footer>
+            <span>
+              <em className={online ? "live" : ""} />
+              {online ? "Connected" : "Reconnecting"}
+            </span>
+            <span>
+              <Database />
+              SQLite
+            </span>
+            <span>
+              <Activity />
+              {fmt(d?.total || 0)} requests
+            </span>
+            <div className="spacer" />
+            {d?.memory} MB <i />
+            {p.name}
+            <i />
+            v0.2.0 preview
+          </footer>
+        </main>
+      </div>
+      {palette && (
+        <div className="shade" onMouseDown={() => show(false)}>
+          <section onMouseDown={(e) => e.stopPropagation()}>
+            <input
+              autoFocus
+              value={term}
+              placeholder="Find a screen or search traffic"
+              onChange={(e) => search(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") go(4, { q: term });
+              }}
+            />
+            {names.map(
+              (n, i) =>
+                n.toLowerCase().includes(term.toLowerCase()) && (
+                  <button key={i} onClick={() => go(i)}>
+                    {n}
+                  </button>
+                ),
+            )}
+            <button onClick={() => go(4, { q: term })}>
+              <Search />
+              Search traffic for “{term}”
+            </button>
+          </section>
+        </div>
+      )}
+    </Context.Provider>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={new QueryClient()}>
+    <App />
+  </QueryClientProvider>,
+);

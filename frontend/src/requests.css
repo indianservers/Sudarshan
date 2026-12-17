@@ -1,0 +1,82 @@
+.rq-grid {
+  display: grid;
+  grid-template-columns: minmax(175px, 18%) minmax(0, 1fr);
+  gap: 12px;
+}
+.rq-tabs {
+  margin-bottom: 12px;
+}
+.rq-grid section {
+  padding: 14px;
+  min-width: 0;
+}
+.rq-grid > div,
+.rq-side {
+  min-width: 0;
+}
+.rq-side {
+  max-height: 73vh;
+}
+.rq-side button,
+.rq-side input {
+  width: 100%;
+  margin-bottom: 5px;
+  overflow: hidden;
+  text-align: left;
+}
+.rq-side h2 {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.rq-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.rq-panes.stack {
+  grid-template-columns: 1fr;
+}
+.rq-panes .bar {
+  margin-bottom: 10px;
+}
+.rq-panes button,
+.rq-tabs button {
+  padding: 0 8px;
+  font-size: 12px;
+  min-height: 30px;
+}
+.rq-url {
+  margin-top: 10px;
+}
+.rq-url select:nth-of-type(2) {
+  flex: 1;
+}
+.rq-code {
+  height: clamp(220px, 35vh, 600px);
+  border-top: 1px solid var(--line);
+}
+.rq-fields label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  text-transform: capitalize;
+  color: var(--text);
+}
+.rq-fields input {
+  width: 100%;
+}
+.rq [role="alert"] {
+  color: #eb594d;
+}
+.rq .columns select,
+.rq .columns input {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.rq .bar button.chosen {
+  border-color: transparent;
+}
+.rq .monaco-editor textarea {
+  letter-spacing: normal;
+}

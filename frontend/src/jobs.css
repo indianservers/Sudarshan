@@ -1,0 +1,53 @@
+.jobs > section {
+  margin-bottom: 16px;
+}
+.jobs .columns {
+  align-items: start;
+}
+.jobs section label,
+.jobbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 9px 0;
+}
+.jobs input[type="number"] {
+  width: 80px;
+}
+.jobs textarea {
+  width: 100%;
+  height: 115px;
+  background: var(--hover);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  padding: 12px;
+  border-radius: 7px;
+  margin-bottom: 10px;
+}
+.jobs input[type="file"] {
+  max-width: 100%;
+}
+.jobs progress {
+  width: 100%;
+  accent-color: var(--blue);
+  height: 9px;
+  margin-top: 15px;
+}
+.jobs .jobbar span {
+  width: 84px;
+  flex: none;
+}
+.jobs .jobbar progress {
+  margin: 0;
+}
+.jobs .event input:not([type="number"]) {
+  flex: 1;
+  min-width: 80px;
+}
+.jobs .event select {
+  max-width: 50%;
+}
+.jobs .columns .wide {
+  min-height: 32px;
+}

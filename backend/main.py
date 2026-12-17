@@ -1,0 +1,422 @@
+import sys, secrets, os, webbrowser, threading, time, json
+from datetime import date
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Request, WebSocket, Query
+from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, Field, ConfigDict
+from typing import Literal
+import psutil, asyncio
+from .db import engine, init, rows, uid, now, audit, insert
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test-lab"))
+import lab
+
+init()
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+key = os.getenv("SUD_KEY") or secrets.token_urlsafe(32)
+origin = "http://127.0.0.1:8765"
+versions = {}
+running = set()
+
+
+def changed(p):
+    versions[p] = versions.get(p, 0) + 1
+
+
+@app.middleware("http")
+async def protect(req: Request, next):
+    if (
+        req.headers.get("host") != "127.0.0.1:8765"
+        or req.headers.get("origin", origin) != origin
+    ):
+        return Response(status_code=403)
+    if req.url.path.startswith("/api"):
+        if not secrets.compare_digest(
+            req.headers.get("authorization", ""), "Bearer " + key
+        ):
+            return Response(status_code=401)
+        if (
+            not req.headers.get("content-length", "0").isdigit()
+            or int(req.headers.get("content-length", "0")) > 65536
+            or "transfer-encoding" in req.headers
+        ):
+            return Response(status_code=413)
+    res = await next(req)
+    res.headers["Content-Security-Policy"] = (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws://127.0.0.1:8765; frame-ancestors 'none'; object-src 'none'"
+    )
+    res.headers["Cache-Control"] = "no-store"
+    return res
+
+
+class Rule(BaseModel):
+    model_config = ConfigDict(str_max_length=255)
+    host: str = Field(pattern=r"^[a-zA-Z0-9.-]+$")
+    port: int = Field(ge=1, le=65535)
+    scheme: Literal["http", "https", "ws", "wss"]
+    path: str = Field(pattern=r"^/[a-zA-Z0-9/_-]*$")
+    exclude: str = Field("", pattern=r"^(/[a-zA-Z0-9/_-]*)?$")
+    state: Literal["Approved", "Pending", "Excluded"]
+    expires: date | None = None
+    notes: str = ""
+
+
+def allowed(rules, path, scheme, port=8877):
+    if "%" in path or ".." in path or "//" in path or chr(92) in path:
+        return False
+    ok = False
+    for r in map(Rule.model_validate, rules):
+        if (
+            r.host.lower().rstrip(".") != "127.0.0.1"
+            or r.port != port
+            or r.scheme != scheme
+            or not path.startswith(r.path)
+        ):
+            continue
+        if r.state == "Excluded" or r.exclude and path.startswith(r.exclude):
+            return False
+        if r.state == "Approved" and (not r.expires or r.expires >= date.today()):
+            ok = True
+    return ok
+
+
+class Project(BaseModel):
+    model_config = ConfigDict(str_max_length=2000, str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=80)
+    organization: str = ""
+    environment: str = "Local"
+    description: str = ""
+    purpose: str = ""
+    notes: str = ""
+    tags: str = ""
+    archived: bool = False
+    rules: list[Rule] = Field(default_factory=list, max_length=80)
+
+
+def project(c, p):
+    a = rows(c, "select * from projects where id=?", p)
+    if not a:
+        raise HTTPException(404)
+    return json.loads(a[0]["config"])
+
+
+@app.get("/api/projects")
+def projects():
+    with engine.connect() as c:
+        return [
+            {**x, **json.loads(x.pop("config"))}
+            for x in rows(c, "select * from projects order by updated desc")
+        ]
+
+
+@app.post("/api/projects")
+def save(data: Project, p: str = ""):
+    cfg = data.model_dump_json(exclude={"name"})
+    with engine.begin() as c:
+        if p:
+            project(c, p)
+            c.exec_driver_sql(
+                "update projects set name=?,config=?,updated=? where id=?",
+                (data.name, cfg, now(), p),
+            )
+            running.discard(p)
+            msg = "Project and scope updated"
+        else:
+            p = uid()
+            c.exec_driver_sql(
+                "insert into projects values(?,?,?,?,?,0)",
+                (p, data.name, cfg, now(), now()),
+            )
+            msg = "Project created"
+        audit(c, p, msg)
+    changed(p)
+    return p
+
+
+@app.delete("/api/{p}")
+async def delete(p: str):
+    with engine.begin() as c:
+        project(c, p)
+        if c.exec_driver_sql("select count(*) from projects").scalar() < 2:
+            raise HTTPException(409)
+        if c.exec_driver_sql(
+            "select count(*) from jobs where p=? and state in ('Pending','Running','Paused')",
+            (p,),
+        ).scalar():
+            raise HTTPException(409, "Stop active jobs before deleting this project.")
+        c.exec_driver_sql("delete from projects where id=?", (p,))
+        audit(c, p, "Project deleted")
+    running.discard(p)
+    if app.state.sites.owner == p:
+        await app.state.sites.stop()
+    changed(p)
+    return True
+
+
+@app.get("/api/{p}/data")
+def data(
+    p: str,
+    q: str = "",
+    host: str = "",
+    method: str = "",
+    status: str = "",
+    hours: int = Query(24, ge=1, le=87600),
+    star: bool = False,
+    page: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    ws: bool = False,
+    path: str = "",
+    minimum: int = 0,
+    mime: str = "",
+):
+    with engine.connect() as c:
+        project(c, p)
+        retention = (
+            c.exec_driver_sql("select days from retention where p=?", (p,)).scalar()
+            or 0
+        )
+        start = now() - hours * 3600
+        where = " from traffic where p=? and t>=? and ms>=?"
+        args = [p, start, minimum]
+        for k, v in [
+            ("host", host),
+            ("method", method),
+            ("path", path),
+            ("mime", mime),
+        ]:
+            if v:
+                where += " and " + k + "=?"
+                args.append(v)
+        if status == "[45]":
+            where += " and status>=400"
+        elif status:
+            where += " and cast(status as text) like ?"
+            args.append(status + "%")
+        if star:
+            where += " and star=1"
+        if q:
+            where += " and instr(lower(host||path||method||note||body),lower(?))>0"
+            args.append(q)
+
+        def get(fields, end="", kind=" and sid=''"):
+            return rows(c, "select " + fields + where + kind + " " + end, *args)
+
+        def dist(k):
+            return get(k + " name,count(*) value", "group by 1 order by 2 desc")
+
+        return dict(
+            retention=retention,
+            items=get(
+                "*",
+                f"order by t desc,rowid desc limit {limit} offset {page*limit}",
+                " and sid!=''" if ws else " and sid=''",
+            ),
+            total=get("count(*) n")[0]["n"],
+            channels=get("count(distinct sid) n,count(*) messages", "", " and sid!=''")[
+                0
+            ],
+            series=get(
+                f"cast((t-{start})/{hours*75} as integer)"
+                + " bucket,count(*) n,sum(status>=400) errors,count(distinct host||path) endpoints,round(avg(ms)) latency",
+                "group by 1",
+            ),
+            methods=dist("method"),
+            codes=dist("cast(status/100 as int)"),
+            protocols=dist("scheme"),
+            types=dist("mime"),
+            latencies=dist("cast(ms/100 as int)*100"),
+            endpoints=get(
+                "scheme,host,path,group_concat(distinct method) methods,count(*) n,min(t) first,max(t) last,round(avg(ms)) latency,group_concat(distinct status) codes,group_concat(distinct mime) types",
+                "group by scheme,host,path order by n desc",
+            ),
+            hosts=rows(c, "select distinct host from traffic where p=?", p),
+            logs=rows(
+                c, "select * from audit where p=? order by rowid desc limit 500", p
+            ),
+            running=p in running,
+            memory=psutil.Process().memory_info().rss // 1048576,
+        )
+
+
+class Action(BaseModel):
+    action: Literal["Bookmark", "Delete", "Note", "Start", "Stop", "Export", "Settings"]
+    id: str = ""
+    note: str = Field("", max_length=500)
+
+
+@app.post("/api/{p}/action")
+def action(p: str, a: Action):
+    with engine.begin() as c:
+        cfg = project(c, p)
+        if a.action == "Start":
+            if (
+                cfg.get("archived")
+                or not any(allowed(cfg["rules"], "/" + x, "http") for x in lab.fixtures)
+                and not allowed(cfg["rules"], "/echo", "ws")
+            ):
+                raise HTTPException(403)
+            running.add(p)
+        if a.action == "Stop":
+            running.discard(p)
+        if a.action in ["Bookmark", "Delete", "Note"]:
+            sql = {
+                "Bookmark": "update traffic set star=1-star",
+                "Delete": "delete from traffic",
+                "Note": "update traffic set note=?",
+            }[a.action]
+            if not c.exec_driver_sql(
+                sql + " where p=? and id=?",
+                ((a.note,) if a.action == "Note" else ()) + (p, a.id),
+            ).rowcount:
+                raise HTTPException(404)
+        audit(
+            c,
+            p,
+            a.action
+            + " · "
+            + ("Lab observation" if a.action in ["Start", "Stop"] else "Workspace"),
+        )
+    changed(p)
+    return True
+
+
+@app.post("/api/{p}/lab/{name}")
+def observe(p: str, name: str):
+    path = "/" + name
+    scheme = "ws" if name == "echo" else "http"
+    if name not in lab.fixtures and name != "echo":
+        raise HTTPException(404)
+
+    def check(c):
+        if p not in running or not allowed(project(c, p)["rules"], path, scheme):
+            raise HTTPException(403)
+
+    with engine.connect() as c:
+        check(c)
+    start = time.perf_counter()
+    sid = ""
+    directions = [""]
+    with TestClient(lab.app) as client:
+        if name == "echo":
+            sid = uid()
+            directions = ["Sent", "Received"]
+            with client.websocket_connect(path) as sock:
+                sock.send_text('{"event":"hello"}')
+                body = sock.receive_text()
+            status = 101
+            mime = "application/json"
+        else:
+            res = client.get(path, follow_redirects=False)
+            body = res.text
+            status = res.status_code
+            mime = res.headers["content-type"].split(";")[0]
+    ms = round((time.perf_counter() - start) * 1000)
+    with engine.begin() as c:
+        check(c)
+        for direction in directions:
+            c.exec_driver_sql(
+                "insert into traffic values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                insert(
+                    c,
+                    p,
+                    now(),
+                    "127.0.0.1:8877",
+                    path,
+                    "WS" if sid else "GET",
+                    status,
+                    ms,
+                    len(body),
+                    mime,
+                    body,
+                    sid,
+                    direction,
+                    scheme,
+                ),
+            )
+        audit(c, p, "Observed lab " + path)
+    changed(p)
+    return True
+
+
+@app.post("/api/{p}/retention")
+def retention(p: str, days: int = Query(ge=0, le=3650)):
+    with engine.begin() as c:
+        project(c, p)
+        c.exec_driver_sql("insert or replace into retention values(?,?)", (p, days))
+        audit(c, p, "Retention updated")
+    prune()
+    changed(p)
+    return True
+
+
+def prune():
+    with engine.begin() as c:
+        for r in rows(c, "select * from retention where days>0"):
+            if c.exec_driver_sql(
+                "delete from traffic where p=? and t<?",
+                (r["p"], now() - r["days"] * 86400),
+            ).rowcount:
+                audit(c, r["p"], "Expired records deleted")
+                changed(r["p"])
+
+
+async def cleanup():
+    while True:
+        await asyncio.to_thread(prune)
+        await asyncio.sleep(3600)
+
+
+from contextlib import asynccontextmanager
+
+
+@asynccontextmanager
+async def lifecycle(app):
+    task = asyncio.create_task(cleanup())
+    try:
+        yield
+    finally:
+        task.cancel()
+        await workbench()
+        engine.dispose()
+
+
+app.router.lifespan_context = lifecycle
+
+
+@app.websocket("/events/{p}")
+async def events(ws: WebSocket, p: str):
+    if ws.headers.get("origin") != origin or ws.headers.get("host") != origin[7:]:
+        return await ws.close()
+    await ws.accept()
+    try:
+        if await asyncio.wait_for(ws.receive_text(), 5) != key:
+            return
+        last = -1
+        while True:
+            v = versions.get(p, 0)
+            await ws.send_json(
+                dict(type="refresh" if last != v else "heartbeat", project=p, version=v)
+            )
+            last = v
+            await asyncio.sleep(1)
+    except Exception:
+        return
+
+
+from .workbench import install
+
+workbench = install(app, project, allowed, changed, key, origin, lab)
+app.mount("/", StaticFiles(directory="frontend/dist", html=True, check_dir=False))
+if __name__ == "__main__":
+    import uvicorn
+
+    url = origin + "/#" + key
+    import socket
+
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 8765))
+    if not os.getenv("SUD_KEY"):
+        threading.Timer(1.5, webbrowser.open, args=[url]).start()
+    uvicorn.Server(uvicorn.Config(app, access_log=False)).run(sockets=[listener])

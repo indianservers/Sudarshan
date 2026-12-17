@@ -1,0 +1,103 @@
+.evlayout {
+  display: grid;
+  grid-template-columns: minmax(285px, 31%) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.ev label {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+  margin-bottom: 13px;
+  color: var(--text);
+  font-size: 12px;
+}
+.ev input,
+.ev select,
+.ev textarea {
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+}
+.ev textarea {
+  background: var(--hover);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--fg);
+  padding: 12px;
+  font:
+    13px/1.6 Consolas,
+    monospace;
+  resize: vertical;
+}
+.ev .bar input {
+  width: 120px;
+  flex: 1;
+}
+.evgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 13px;
+}
+.evgrid label {
+  min-width: 0;
+}
+.evfolders {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 13px;
+}
+.evfolders button {
+  font-size: 12px;
+  min-height: 29px;
+  padding: 0 8px;
+  max-width: 100%;
+  overflow: hidden;
+}
+.evrecord {
+  display: flex;
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--line);
+  padding: 14px 8px;
+  text-align: left;
+  border-radius: 5px;
+}
+.evrecord span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.evrecord small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  padding-top: 5px;
+}
+.ev p {
+  font-size: 12px;
+}
+.ev img {
+  max-width: 100%;
+  display: block;
+}
+.ev .evlink {
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.ev .evlink input {
+  width: 16px;
+}
+.ev label span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ev .bar h2 {
+  margin: 0;
+}
+.ev input[type="file"] {
+  padding: 8px;
+}

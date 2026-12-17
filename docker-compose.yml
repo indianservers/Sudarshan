@@ -1,0 +1,10 @@
+services:
+  studio:
+    build: .
+    network_mode: host
+    environment:
+      SUD_KEY: ${SUD_KEY:?Set a private random token}
+    volumes:
+      - studio:/data
+volumes:
+  studio: {}

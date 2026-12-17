@@ -1,0 +1,88 @@
+.an-grid {
+  display: grid;
+  grid-template-columns: minmax(245px, 26%) minmax(0, 1fr);
+  gap: 16px;
+}
+.analyzer .stats section {
+  cursor: default;
+}
+.analyzer .stats small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.an-grid p,
+.analyzer > p {
+  font-size: 12px;
+}
+.an-bar {
+  width: 100%;
+  background: none;
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  margin-bottom: 10px;
+  font-size: 12px;
+  white-space: normal;
+  text-align: left;
+  padding: 6px;
+}
+.an-bar span {
+  overflow-wrap: anywhere;
+}
+.an-bar i,
+.an-times i {
+  display: block;
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: #4887ff;
+}
+.an-records input {
+  width: 38%;
+}
+.an-scroll {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 14px;
+}
+.an-scroll thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.an-scroll td,
+.an-scroll th {
+  padding: 9px;
+}
+.an-scroll td:nth-child(2) {
+  max-width: 220px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.an-scroll small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.an-times {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+.an-times div {
+  position: relative;
+  border-bottom: 3px solid var(--line);
+  padding: 8px 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+.an-times b {
+  display: block;
+  color: var(--fg);
+  font-size: 14px;
+  margin: 5px 0;
+}
