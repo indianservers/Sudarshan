@@ -6,7 +6,7 @@ from pathlib import Path
 root = Path.cwd()
 with tempfile.TemporaryDirectory() as td:
     base = Path(td)
-    for name in ("backend", "test-lab", "frontend/dist", "scripts"):
+    for name in ("backend", "sdk", "test-lab", "frontend/dist", "scripts"):
         shutil.copytree(
             root / name, base / name, ignore=shutil.ignore_patterns("__pycache__")
         )
@@ -29,6 +29,7 @@ with tempfile.TemporaryDirectory() as td:
         f.write_text(s, encoding="utf8")
     (base / "docs/phase2").mkdir(parents=True)
     (base / "docs/phase3").mkdir()
+    (base / "docs/phase4").mkdir()
     os.environ["NODE_PATH"] = str(root / "frontend/node_modules")
     for suite in sys.argv[1:]:
         subprocess.run(
@@ -36,5 +37,7 @@ with tempfile.TemporaryDirectory() as td:
             cwd=base,
             check=True,
         )
+    if "phase4" in sys.argv:
+        shutil.copytree(base / "docs/phase4", root / "docs/phase4", dirs_exist_ok=True)
     if "phase3" in sys.argv:
         shutil.copytree(base / "docs/phase3", root / "docs/phase3", dirs_exist_ok=True)

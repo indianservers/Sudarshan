@@ -1,0 +1,84 @@
+.az4 {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.az4 .bar,
+.azRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.az4 section {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  min-width: 0;
+}
+.az4 p {
+  color: var(--text);
+  line-height: 1.6;
+}
+.az4 summary,
+.azRow {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.az4 summary {
+  cursor: pointer;
+}
+.azRow > * {
+  flex: 1;
+}
+.az4 select {
+  max-width: 100%;
+}
+.azStats,
+.azCompare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+}
+.azStats strong {
+  display: block;
+  font-size: 28px;
+  margin-top: 10px;
+}
+.az4 pre,
+.az4 textarea {
+  display: block;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  color: var(--fg);
+  width: 100%;
+  padding: 14px;
+  min-height: 160px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 8px;
+}
+.azBars {
+  height: 140px;
+  display: flex;
+  align-items: end;
+  gap: 5px;
+  background: repeating-linear-gradient(
+    transparent 0 34px,
+    var(--line) 34px 35px
+  );
+  margin-top: 15px;
+}
+.azBars div {
+  flex: 1;
+  background: linear-gradient(#8062eb, #4099ec);
+  border-radius: 5px 5px 0 0;
+}
+.azBars div:hover {
+  background: #15b8a6;
+}

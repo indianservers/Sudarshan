@@ -1,0 +1,173 @@
+.da4 {
+  --accent: #7545da;
+  line-height: 1.55;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.dark .da4 {
+  --accent: #bc9eff;
+}
+.da4 h1 {
+  font-size: 22px;
+  margin: 10px 0;
+}
+.da4 .bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.daMark {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  color: white;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #9c66f3, #4c48d2);
+}
+.daGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 30%);
+  gap: 15px;
+  margin-top: 14px;
+  align-items: start;
+}
+.daGrid section,
+.da4 > section {
+  background: var(--card);
+  padding: 18px;
+  min-width: 0;
+}
+.da4 .daSide,
+.daTalk {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.da4 .daSide label {
+  display: block;
+  text-transform: none;
+  font-size: 13px;
+}
+.da4 input:not([type="checkbox"]),
+.da4 textarea,
+.da4 select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 4px 0;
+}
+.da4 select[multiple] {
+  height: 112px;
+}
+.da4 .bar select,
+.da4 .bar input {
+  flex: 1;
+}
+.da4 textarea {
+  background: var(--hover);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--fg);
+  padding: 12px;
+  resize: vertical;
+  min-height: 85px;
+  font: inherit;
+}
+.da4 p,
+.da4 small {
+  color: var(--text);
+}
+.da4 pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.da4 .daAnswer,
+.daPreview {
+  background: color-mix(in srgb, var(--accent) 5%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
+  padding: 16px;
+  border-radius: 13px;
+  margin: 10px 0;
+}
+.da4 .daUser {
+  background: #673aca;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 16px 16px 2px 16px;
+  margin-left: auto;
+  width: fit-content;
+  max-width: 86%;
+}
+.da4 .daAnswer b,
+.daIntro svg {
+  color: var(--accent);
+}
+.da4 .primary {
+  background: #663ad1;
+  color: white;
+  border-color: #663ad1;
+}
+.daScroll {
+  min-height: 235px;
+  max-height: 48vh;
+  overflow: auto;
+}
+.daPreview pre {
+  font: 12px/1.5 monospace;
+  max-height: 175px;
+  overflow: auto;
+}
+.daIntro {
+  padding: 26px 4%;
+  text-align: center;
+}
+.da4 .daIntro h2 {
+  justify-content: center;
+  margin-top: 10px;
+  font-size: 21px;
+}
+.daIntro button {
+  display: inline-flex;
+  margin: 4px;
+  white-space: normal;
+  height: auto;
+  min-height: 34px;
+}
+.da4.daDrawer {
+  position: fixed;
+  z-index: 1000;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: min(480px, 95vw);
+  max-width: 95vw;
+  min-width: min(330px, 95vw);
+  padding: 15px;
+  background: var(--bg);
+  overflow: auto;
+  resize: horizontal;
+  direction: rtl;
+  box-shadow: -12px 0 50px #07193433;
+  border-left: 1px solid var(--line);
+}
+.daDrawer > * {
+  direction: ltr;
+}
+.daDrawer .daGrid {
+  grid-template-columns: 1fr;
+}
+.daDrawer .daScroll {
+  min-height: 120px;
+}
+.daDrawer h1 {
+  font-size: 18px;
+}
+@media (max-width: 1080px) {
+  .daGrid {
+    grid-template-columns: 1fr;
+  }
+}

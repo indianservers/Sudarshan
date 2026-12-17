@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from "lucide-react";
 import { production } from "./mode";
 import {
   Send,
@@ -61,6 +62,39 @@ const icons = [
 export function WorkbenchNav({ go, page }: any) {
   return (
     <>
+      <small>Divya Astra</small>
+      {[
+        [52, 52, "AI Copilot"],
+        [53, 55, "Traffic intelligence"],
+        [56, 58, "Analyst tools"],
+        [59, 60, "Knowledge library"],
+        [61, 64, "Models & governance"],
+        [65, 65, "AI workflows"],
+        [66, 70, "Extensions & MCP"],
+        [71, 71, "AI reports"],
+      ].map(([n, end, title]: any, i) => {
+        const Icon = [
+          ScanEye,
+          ChartColumn,
+          ShieldAlert,
+          Files,
+          SlidersHorizontal,
+          Workflow,
+          Boxes,
+          ClipboardCheck,
+        ][i];
+        return (
+          <button
+            key={n}
+            title={names[n]}
+            className={page >= n && page <= end ? "active" : ""}
+            onClick={() => go(n)}
+          >
+            <Icon />
+            {title}
+          </button>
+        );
+      })}
       <small>Intelligence</small>
       {[
         [32, 51],

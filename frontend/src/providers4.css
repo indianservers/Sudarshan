@@ -1,0 +1,83 @@
+.pv4 {
+  max-width: 1440px;
+  margin: auto;
+}
+.pv4cols {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 18px;
+}
+.pv4cols > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pv4 section {
+  margin-bottom: 16px;
+  padding: 22px;
+}
+.pv4 h2,
+.pv4tabs,
+.pv4row label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pv4tabs {
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.pv4pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+.pv4 form {
+  display: grid;
+  gap: 16px;
+}
+.pv4 form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.pv4 form input,
+.pv4 form select {
+  width: 100%;
+  min-width: 0;
+}
+.pv4 p {
+  color: var(--text);
+  line-height: 1.6;
+  margin: 10px 0 16px;
+}
+.pv4row {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.pv4row button {
+  margin: 0 6px 4px 0;
+}
+.pv4metric,
+.pv4 p[role="status"] {
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 16px;
+}
+.pv4metric strong {
+  display: block;
+  font-size: 23px;
+  margin-top: 5px;
+}
+.pv4 table {
+  margin-top: 18px;
+  white-space: nowrap;
+}
+.pv4row label {
+  font-weight: 650;
+}
+@media (max-width: 1050px) {
+  .pv4cols {
+    grid-template-columns: 1fr;
+  }
+}

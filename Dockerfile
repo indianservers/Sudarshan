@@ -9,6 +9,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd -m studio && mkdir /data && chown studio /data
 COPY backend backend
+COPY sdk sdk
 COPY test-lab test-lab
 COPY --from=client /client/dist frontend/dist
 USER studio

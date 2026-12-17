@@ -53,6 +53,7 @@ import {
 import Dashboard from "./dashboard";
 import Manage from "./manage";
 import { WorkbenchNav } from "./benchNav";
+const Assistant = lazy(() => import("./Astra"));
 const Workbench = lazy(() => import("./bench"));
 const Traffic = lazy(() => import("./traffic"));
 const icons = [
@@ -177,6 +178,18 @@ function Workspace(props: any) {
     [selected, select] = state<any>(null),
     [paused, pause] = state(false),
     [online, connect] = state(false);
+  const [assistant, ask] = state(false);
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        ask((x) => !x);
+      }
+      if (e.key === "Escape") ask(false);
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   const [bridge, transfer] = state<any>({});
   const change = (values: any) => {
     select(null);
@@ -387,6 +400,13 @@ function Workspace(props: any) {
               </strong>
             </button>
             <i />
+            <button
+              title="Divya Astra · Alt+A"
+              onClick={() => ask(!assistant)}
+              style={{ color: "var(--blue)" }}
+            >
+              ✦ AI
+            </button>
             <button title="Switch theme" onClick={() => toggle(!dark)}>
               {dark ? <Sun /> : <Moon />}
             </button>
@@ -467,6 +487,11 @@ function Workspace(props: any) {
               </Suspense>
             )}
           </article>
+          {assistant && (
+            <Suspense fallback="Opening assistant…">
+              <Assistant key={p.id} panel close={() => ask(false)} />
+            </Suspense>
+          )}
           <footer>
             <span>
               <em className={online ? "live" : ""} />

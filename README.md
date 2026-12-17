@@ -1,10 +1,20 @@
 # SUDARSHANA
 **Precision. Intelligence. Protection.**  
-Indian Servers Pvt. Ltd. · Local offline review preview
+Indian Servers Pvt. Ltd. · Phase 4 · Divya Astra AI preview
 
 **Production release blocked.** See [readiness and staging procedure](PRODUCTION_READINESS_REPORT.md), [52-screen audit](FUNCTIONALITY_MATRIX.md) and [Phase 3 report](PHASE_3_REPORT.md).
 
 [See 12 screens](docs/screens.md) · [Development checklist](docs/plan.md)
+
+## Divya Astra
+
+[Phase 4 results and limitations](PHASE_4_REPORT.md) · [20 new screens](docs/phase4/README.md) · [Architecture](docs/architecture4.md) · [Optional model setup](docs/providers4.md)
+
+Back up the database before upgrading. Install the updated Python dependencies and rebuild the frontend. Restart the management process to load the routes and migrate the selected database. The local preview retains the Phase 3 production restrictions.
+
+Open **AI Copilot** or press **Alt+A**. Select approved sources, preview the exact evidence and send the question. The default engine summarizes evidence locally using deterministic rules. No cloud credentials or model downloads are required. To try the full workflow, complete a Phase 3 lab assessment in demo mode first. Training is optional and requires explicit approval and at least 40 scoped records.
+
+Use **Knowledge library** to import reviewed text, **Models & governance** to manage permissions, and **AI reports** to prepare a draft. Untrusted plugins are disabled. See [analytics](docs/analytics4.md) and the [extension and MCP guide](docs/ext4.md).
 
 ## Start
 On the prepared Windows workstation double-click **Start SUDARSHANA.cmd**. Keep the terminal open. A new authenticated tab opens on 127.0.0.1 port 8765. Stop with Ctrl+C. Use the new tab after restarting.

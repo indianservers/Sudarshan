@@ -38,6 +38,7 @@ async def protect(req: Request, next):
             req.headers.get("authorization", ""), "Bearer " + key
         ):
             return Response(status_code=401)
+    if req.url.path.startswith(("/api", "/mcp/")):
         if (
             not req.headers.get("content-length", "0").isdigit()
             or int(req.headers.get("content-length", "0")) > 65536
@@ -427,6 +428,10 @@ install_assessment(app, project, changed)
 from . import intake
 
 intake.install(app, project, changed)
+from . import astra, analytics4, providers4, ext4
+
+for module in (astra, analytics4, providers4, ext4):
+    module.install(app, project, changed)
 app.mount("/", StaticFiles(directory="frontend/dist", html=True, check_dir=False))
 if __name__ == "__main__":
     import uvicorn

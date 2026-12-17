@@ -12,6 +12,10 @@ import {
   Minimize2,
 } from "lucide-react";
 import "./bench.css";
+const Astra = lazy(() => import("./Astra")),
+  Analytics4 = lazy(() => import("./Analytics4")),
+  Ext4 = lazy(() => import("./Ext4")),
+  Providers4 = lazy(() => import("./Providers4"));
 const Assessment = lazy(() => import("./assessment"));
 const Requests = lazy(() => import("./requests")),
   Utilities = lazy(() => import("./utilities")),
@@ -118,7 +122,44 @@ export default function Workbench() {
           </button>
         </div>
         <Suspense fallback="Loading tool…">
-          {page >= 32 ? (
+          {page >= 52 ? (
+            <>
+              <div
+                className="bar"
+                style={{ flexWrap: "wrap", marginBottom: 14 }}
+              >
+                {[
+                  [52],
+                  [53, 54, 55],
+                  [56, 57, 58],
+                  [59, 60],
+                  [61, 62, 63, 64],
+                  [65],
+                  [66, 67, 68, 69, 70],
+                  [71],
+                ]
+                  .find((g) => g.includes(page))
+                  ?.map((n) => (
+                    <button
+                      key={n}
+                      className={page === n ? "primary" : ""}
+                      onClick={() => go(n)}
+                    >
+                      {names[n]}
+                    </button>
+                  ))}
+              </div>
+              {page >= 53 && page <= 58 ? (
+                <Analytics4 />
+              ) : page >= 61 && page <= 64 ? (
+                <Providers4 />
+              ) : page >= 65 && page <= 70 ? (
+                <Ext4 />
+              ) : (
+                <Astra />
+              )}
+            </>
+          ) : page >= 32 ? (
             <Assessment />
           ) : utility ? (
             <>

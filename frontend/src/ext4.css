@@ -1,0 +1,57 @@
+.ex4 .exgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.ex4 section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 13px;
+  overflow-wrap: anywhere;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+.ex4 p {
+  line-height: 1.55;
+  color: var(--text);
+  margin: 4px 0 12px;
+}
+.ex4 :is(input, select, button) {
+  min-width: 0;
+  max-width: 100%;
+}
+.ex4 .exrow,
+.ex4 label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ex4 .excanvas {
+  background:
+    radial-gradient(var(--line) 1px, transparent 1.5px) 0 0/14px 14px,
+    var(--card);
+  text-align: center;
+}
+.ex4 strong {
+  display: block;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  color: var(--blue);
+}
+.ex4 summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.ex4 pre {
+  overflow: auto;
+  max-height: 380px;
+}
+.ex4 code {
+  white-space: pre-wrap;
+  word-break: break-all;
+}

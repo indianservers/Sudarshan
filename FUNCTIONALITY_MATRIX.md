@@ -64,7 +64,9 @@ This is a source audit of the incoming implementation, before the mode and prove
 | 48 Remediation Center | triage.tsx and assessment.py review | Persisted workflow decisions and retest requests. No deployment, external issue synchronization or automatic proof of remediation. |
 | 49 Compare Assessments, 51 Summary | insights.tsx and assessment.py | Stored outcome comparison and filtered JSON summaries. Changes in scope and rules can change counts. This is not a signed assessment report. |
 
-## Phases 4 and 5
+## Phases 4 and 5 at audit time
+
+Phase 4 has since added screens 52–71. See the [Phase 4 report](PHASE_4_REPORT.md) for the current capabilities and limitations.
 
 No distinct implementation, migration series, screen group or acceptance suite was identifiable for either phase beyond the above features. The available project tree contains phase 2 and 3 plans and the screen registry ends at 51. No complete specifications for phases 4 and 5 were present in the tree. Their acceptance status is **unverified**. Future-feature notices, local exports and individual utilities do not establish delivery of either phase.
 
