@@ -83,3 +83,34 @@
   margin-left: auto;
   font-size: 11px;
 }
+.byteGrid {
+  overflow: auto;
+  margin-top: 14px;
+  font:
+    13px/1.7 Consolas,
+    monospace;
+  white-space: pre;
+}
+.byteGrid > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 90ch;
+}
+.byteGrid span {
+  padding: 0 1ch;
+}
+.byteChanged span:first-child {
+  background: #ff505026;
+}
+.byteChanged span:last-child {
+  background: #0dc88a25;
+}
+.byteGrid [aria-current="true"],
+.utDiff mark[aria-current="true"] {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.byteGrid {
+  position: relative;
+  max-height: 42vh;
+}

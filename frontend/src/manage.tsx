@@ -636,7 +636,7 @@ export default function Manage() {
             <button onClick={() => go(2)}>Manage scope</button>
           </section>
           <section>
-            <h2>About SUDARSHANA</h2>Indian Servers Pvt. Ltd. · v0.3.0
+            <h2>About SUDARSHANA</h2>Indian Servers Pvt. Ltd. · v1.0.0 preview
             <p>FastAPI · SQLite · React · Monaco · ECharts</p>
             <p>
               Ctrl K opens search. Drag tabs to reorder. Right-click a tab’s
@@ -644,8 +644,11 @@ export default function Manage() {
             </p>
           </section>
           <section>
-            <h2>Planned modules</h2>
-            <p>AI Assistant, Reports and Extensions.</p>
+            <h2>Workspace preferences</h2>
+            <p>
+              Assign shortcuts, save tab layouts and transfer display settings.
+            </p>
+            <button onClick={() => go(103)}>Customize workspace</button>
           </section>
         </div>
       )}

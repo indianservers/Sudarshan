@@ -1,0 +1,180 @@
+.e5,
+.eMember {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.e5 section,
+.eLogin {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 22px;
+  min-width: 0;
+  box-shadow: 0 3px 8px #14376605;
+}
+.e5 h2 {
+  font-size: 17px;
+  margin: 0 0 15px;
+}
+.e5 p,
+.e5 small {
+  color: var(--text);
+  line-height: 1.6;
+}
+.e5 .bar,
+.eMember .bar,
+.eTabs,
+.eRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.eTabs button[aria-pressed="true"],
+.eChoice[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.ePair,
+.eStats,
+.eBoard {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(295px, 1fr);
+  margin: 16px 0;
+}
+.eStats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  color: var(--text);
+}
+.eStats strong {
+  display: block;
+  font-size: 29px;
+  color: var(--fg);
+  margin-top: 12px;
+}
+.eStats svg {
+  float: right;
+  color: var(--blue);
+}
+.e5 label,
+.eLogin label,
+.e5 form,
+.eLogin {
+  display: grid;
+  gap: 9px;
+}
+.e5 form {
+  gap: 16px;
+}
+.e5 input,
+.e5 textarea,
+.e5 select {
+  min-width: 0;
+}
+.eLogin {
+  max-width: 390px;
+  margin: 6vh auto;
+  padding: 34px;
+  gap: 18px;
+}
+.eMember {
+  padding: 4vw;
+  min-height: 100vh;
+  background: var(--bg);
+  overflow: auto;
+  height: 100vh;
+}
+.eGraph {
+  height: 173px;
+  display: flex;
+  align-items: end;
+  gap: 2%;
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    transparent 0 42px,
+    var(--line) 42px 43px
+  );
+  margin-bottom: 12px;
+}
+.eGraph div {
+  flex: 1;
+  background: linear-gradient(#2468ec, #73a6ff);
+  position: relative;
+  border-radius: 5px 5px 0 0;
+}
+.eGraph small {
+  position: absolute;
+  top: -20px;
+}
+.eLevel {
+  display: grid;
+  grid-template-columns: 105px 1fr 34px;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+.eLevel div {
+  border-radius: 6px;
+  background: var(--bg);
+  height: 9px;
+}
+.eRow,
+.eChoice {
+  justify-content: space-between;
+  padding: 13px 4px;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+.eBoard {
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+}
+.eBoard section {
+  padding: 12px;
+}
+.eBoard button,
+.eChoice {
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  display: grid;
+  margin-bottom: 8px;
+  gap: 6px;
+}
+.eEvent {
+  margin-top: 15px;
+  border-left: 3px solid var(--blue);
+  padding-left: 12px;
+}
+.contrast5,
+.contrast5 * {
+  --text: #101b32;
+  --muted: #28374b;
+  --line: #64748b;
+}
+.contrast5 .dark * {
+  --text: white;
+  --muted: #eef3ff;
+  --line: #94a3b8;
+}
+body :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (max-width: 1150px) {
+  .eStats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ePair {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -14,6 +14,8 @@ from .db import engine, init, rows, uid, now, audit, insert
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test-lab"))
 import lab
 
+from . import identity5
+
 init()
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 key = os.getenv("SUD_KEY") or secrets.token_urlsafe(32)
@@ -33,11 +35,14 @@ async def protect(req: Request, next):
         or req.headers.get("origin", origin) != origin
     ):
         return Response(status_code=403)
-    if req.url.path.startswith("/api"):
+    identity5.reset()
+    if req.scope["path"].startswith("/api"):
         if not secrets.compare_digest(
-            req.headers.get("authorization", ""), "Bearer " + key
+            req.headers.get("authorization", "").encode(), ("Bearer " + key).encode()
         ):
-            return Response(status_code=401)
+            status = identity5.authorize(req)
+            if status:
+                return Response(status_code=status)
     if req.url.path.startswith(("/api", "/mcp/")):
         if (
             not req.headers.get("content-length", "0").isdigit()
@@ -46,6 +51,7 @@ async def protect(req: Request, next):
         ):
             return Response(status_code=413)
     res = await next(req)
+    res.headers["X-Request-ID"] = uid()
     res.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws://127.0.0.1:8765; frame-ancestors 'none'; object-src 'none'"
     )
@@ -388,10 +394,13 @@ from contextlib import asynccontextmanager
 @asynccontextmanager
 async def lifecycle(app):
     task = asyncio.create_task(cleanup())
+    worker = asyncio.create_task(app.state.ops_loop())
     try:
         yield
     finally:
         task.cancel()
+        worker.cancel()
+        await asyncio.gather(worker, task, return_exceptions=True)
         await workbench()
         engine.dispose()
 
@@ -430,7 +439,23 @@ from . import intake
 intake.install(app, project, changed)
 from . import astra, analytics4, providers4, ext4
 
-for module in (astra, analytics4, providers4, ext4):
+from . import reports5, ops5, release5, map6, lab6, search8
+
+app.state.lab_running = running
+
+for module in (
+    astra,
+    analytics4,
+    providers4,
+    ext4,
+    identity5,
+    reports5,
+    ops5,
+    release5,
+    map6,
+    lab6,
+    search8,
+):
     module.install(app, project, changed)
 app.mount("/", StaticFiles(directory="frontend/dist", html=True, check_dir=False))
 if __name__ == "__main__":

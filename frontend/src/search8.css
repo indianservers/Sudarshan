@@ -1,0 +1,73 @@
+.search8 {
+  width: min(900px, 94vw);
+  padding: 24px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 25px 90px #00103044;
+}
+.search8::backdrop {
+  background: #081b3c88;
+}
+.search8 .bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.search8 h2 {
+  margin: 0;
+}
+.search8 input:not([type="checkbox"]) {
+  flex: 1;
+  min-width: 200px;
+}
+.search8 label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.search8 label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.search8 p {
+  color: var(--blue);
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 8px;
+}
+.s8hits {
+  max-height: 45vh;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+.s8hits button {
+  display: grid;
+  text-align: left;
+  gap: 5px;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 12px;
+}
+.s8hits span,
+.search8 small {
+  font-size: 12px;
+  color: var(--text);
+}
+.s8hits code {
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.s8hits mark {
+  background: #ffe497;
+  color: #212635;
+}

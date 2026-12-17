@@ -1,3 +1,6 @@
+import { stage, trace, readRecipe, type Stage } from "./recipe8";
+import ByteView from "./ByteView";
+import Decoder7 from "./Decoder7";
 import { production } from "./mode";
 import React, { useState as state, useRef, useMemo } from "react";
 import { Copy, Download, ArrowRight, Play, Star } from "lucide-react";
@@ -37,24 +40,48 @@ function Transform({ box }: any) {
     [out, show] = state(""),
     [q, search] = state(""),
     [file, attach] = state<File>(),
-    [chain, edit] = state<string[]>([]),
-    [undo, before] = state<string[][]>([]),
-    [redo, after] = state<string[][]>([]),
+    [chain, edit] = state<Stage[]>([]),
+    [preview, inspect] = state<Awaited<ReturnType<typeof trace>>>(),
+    [undo, before] = state<Stage[][]>([]),
+    [redo, after] = state<Stage[][]>([]),
     [favs, fav] = pref("utilityStars", []),
     [history, record] = state<string[]>([]);
-  function update(a: string[]) {
+  function update(a: Stage[]) {
     before([...undo.slice(-30), chain]);
     edit(a);
     after([]);
   }
-  async function run(list: string[]) {
+  const recipe = chain.length ? chain : [stage(key)];
+  const revision = useRef(0);
+  React.useEffect(() => {
+    revision.current++;
+    inspect(undefined);
+    show("");
+  }, [text, chain, key]);
+  async function run() {
+    const id = ++revision.current;
     try {
-      let result = text;
-      for (const k of list)
-        result = checked(await transform(k, result, other, file));
-      show(result);
-      record([list.join(" → "), ...history.slice(0, 8)]);
-    } catch (e) {
+      if (box) {
+        const result = checked(await transform(key, text, other, file));
+        if (id === revision.current) {
+          show(result);
+          record([key, ...history.slice(0, 8)]);
+        }
+        return;
+      }
+      const r = await trace(text, recipe);
+      if (id !== revision.current) return;
+      inspect(r);
+      show(r.error ? "" : (r.outputs.at(-1) ?? ""));
+      if (!r.error)
+        record([
+          recipe
+            .filter((x) => x.enabled)
+            .map((x) => x.name)
+            .join(" → "),
+          ...history.slice(0, 8),
+        ]);
+    } catch {
       show("");
       toast("Unable to transform. Check input, format and size.");
     }
@@ -102,13 +129,26 @@ function Transform({ box }: any) {
             <button
               className="wide"
               disabled={chain.length >= 10}
-              onClick={() => update([...chain, key])}
+              onClick={() => update([...chain, stage(key)])}
             >
               + Add step
             </button>
             {chain.map((x, i) => (
               <div key={i} className="bar">
-                {i + 1}. {x}
+                <button
+                  aria-label={"Toggle step " + (i + 1)}
+                  aria-pressed={x.enabled}
+                  onClick={() =>
+                    update(
+                      chain.map((v, j) =>
+                        j === i ? { ...v, enabled: !v.enabled } : v,
+                      ),
+                    )
+                  }
+                >
+                  {x.enabled ? "On" : "Off"}
+                </button>
+                {i + 1}. {x.name}
                 <button
                   disabled={!i}
                   onClick={() => {
@@ -154,12 +194,43 @@ function Transform({ box }: any) {
                 let name = prompt("Preset name");
                 if (name)
                   store("preset", name, {
-                    chain: chain.length ? chain : [key],
+                    chain: recipe.map((x) => x.name),
+                    disabled: recipe.map((x) => !x.enabled),
                   });
               }}
             >
               Save preset
             </button>
+            <button
+              className="wide"
+              onClick={() =>
+                download("recipe.json", { version: 1, steps: recipe })
+              }
+            >
+              Export recipe
+            </button>
+            <label className="control">
+              Import recipe
+              <input
+                aria-label="Import recipe"
+                type="file"
+                hidden
+                accept=".json"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  try {
+                    if (f.size > 4096) throw Error();
+                    update(readRecipe(await f.text()));
+                  } catch {
+                    toast(
+                      "Invalid recipe. Select a version 1 recipe up to 4 KiB.",
+                    );
+                  }
+                }}
+              />
+            </label>
             {docs
               .filter(
                 (d: any) => d.kind === "preset" && Array.isArray(d.data?.chain),
@@ -172,7 +243,11 @@ function Transform({ box }: any) {
                     update(
                       d.data.chain
                         .slice(0, 10)
-                        .filter((x: string) => steps.includes(x)),
+                        .map((name: string, j: number) => ({
+                          name,
+                          enabled: !d.data.disabled?.[j],
+                        }))
+                        .filter((x: Stage) => steps.includes(x.name)),
                     )
                   }
                 >
@@ -211,10 +286,7 @@ function Transform({ box }: any) {
           >
             Clear
           </button>
-          <button
-            className="primary"
-            onClick={() => run(chain.length ? chain : [key])}
-          >
+          <button className="primary" onClick={() => run()}>
             <Play />
             {box ? "Run" : "Transform"}
           </button>
@@ -250,6 +322,15 @@ function Transform({ box }: any) {
               value={text}
               onChange={(e) => put(e.target.value)}
             />
+            {!box && (
+              <Decoder7
+                text={text}
+                apply={(value: string) => {
+                  put(value);
+                  show("");
+                }}
+              />
+            )}
           </div>
           <div>
             <h2>
@@ -272,6 +353,33 @@ function Transform({ box }: any) {
             Compare <ArrowRight />
           </button>
         </div>
+        {!box && preview && (
+          <div className="utMetric">
+            <h2>Step previews</h2>
+            {preview.outputs.map((v, i) => (
+              <details key={i}>
+                <summary style={{ cursor: "pointer", paddingBlock: 6 }}>
+                  {i + 1} · {recipe[i]?.name} ·{" "}
+                  {recipe[i]?.enabled ? v.length + " characters" : "Skipped"}
+                </summary>
+                <pre
+                  style={{
+                    overflow: "auto",
+                    maxHeight: 140,
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {v}
+                </pre>
+                <button onClick={() => put(v)}>
+                  Use step {i + 1} as input
+                </button>
+              </details>
+            ))}
+            {preview.error && <p role="alert">{preview.error}</p>}
+          </div>
+        )}
         <p>
           Processing stays in this browser. Encoding is reversible. Hashes are
           one-way digests. Neither encrypts input. JWT signatures are not
@@ -299,7 +407,11 @@ function Diff() {
     [q, Q] = state(""),
     [order, O] = state(true);
   const view = useRef<HTMLDivElement>(null),
-    pos = useRef(-1);
+    inputs = useRef<(HTMLTextAreaElement | null)[]>([]),
+    [bytes, toggleBytes] = state(false),
+    [sync, link] = state(false),
+    [pos, position] = state(-1);
+  const pending = useRef<number[]>([-1, -1]);
   const result = useMemo(() => {
     function norm(s: string) {
       const skip = ignore
@@ -360,11 +472,22 @@ function Diff() {
           ) /
             (total || 1)),
     );
+  React.useEffect(() => {
+    position(-1);
+    view.current
+      ?.querySelector("[aria-current]")
+      ?.removeAttribute("aria-current");
+  }, [result, q, inline, collapse]);
+  if (bytes) return <ByteView a={a} b={b} close={() => toggleBytes(false)} />;
   function move(dir: number) {
     let nodes = view.current?.querySelectorAll("mark") || [];
     if (!nodes.length) return;
-    pos.current = (pos.current + dir + nodes.length) % nodes.length;
-    nodes[pos.current].scrollIntoView({ block: "center" });
+    const next =
+      ((pos < 0 && dir < 0 ? 0 : pos) + dir + nodes.length) % nodes.length;
+    nodes[pos]?.removeAttribute("aria-current");
+    position(next);
+    nodes[next].setAttribute("aria-current", "true");
+    nodes[next].scrollIntoView({ block: "center" });
   }
   return (
     <>
@@ -385,6 +508,7 @@ function Diff() {
             ]}
           />
           {[
+            ["Link scrolling", sync, link],
             ["Inline", inline, I],
             ["Collapse unchanged", collapse, C],
             ["Ignore spacing", space, S],
@@ -418,6 +542,22 @@ function Diff() {
                 className="short"
                 value={x}
                 placeholder="Paste response"
+                ref={(el) => {
+                  inputs.current[i] = el;
+                }}
+                onScroll={(e) => {
+                  const src = e.currentTarget,
+                    dst = inputs.current[1 - i];
+                  if (!sync || !dst || src.scrollTop === pending.current[i]) {
+                    pending.current[i] = -1;
+                    return;
+                  }
+                  dst.scrollTop =
+                    (src.scrollTop /
+                      Math.max(1, src.scrollHeight - src.clientHeight)) *
+                    (dst.scrollHeight - dst.clientHeight);
+                  pending.current[1 - i] = dst.scrollTop;
+                }}
                 onChange={(e) => set(e.target.value)}
               />
             </div>
@@ -434,6 +574,7 @@ function Diff() {
           >
             Save session
           </button>
+          <button onClick={() => toggleBytes(true)}>Compare bytes</button>
           <select
             value=""
             onChange={(e) => {
@@ -488,6 +629,14 @@ function Diff() {
                 value={q}
                 onChange={(e) => Q(e.target.value)}
               />
+              <small aria-live="polite">
+                {pos < 0 ? "" : pos + 1 + " / "}
+                {
+                  r.filter((x) => (x.added || x.removed) && x.value.includes(q))
+                    .length
+                }{" "}
+                changes
+              </small>
               <button onClick={() => move(-1)}>Previous</button>
               <button onClick={() => move(1)}>Next</button>
             </div>

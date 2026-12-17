@@ -1,0 +1,52 @@
+.rel5 {
+  display: grid;
+  gap: 16px;
+  color: var(--text);
+}
+.rel5 .rg5 {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.rel5 .row5 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rel5 h2 {
+  color: var(--fg);
+  margin: 8px 0;
+}
+.rel5 section {
+  min-width: 0;
+  padding: 20px;
+}
+.rel5 .bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rel5 p {
+  line-height: 1.7;
+  max-width: 850px;
+}
+.rel5 form {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+.rel5 input {
+  margin: 8px;
+}
+.rel5 pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rel5 [role="alert"] {
+  color: #dc5656;
+}

@@ -1,0 +1,73 @@
+.rp5 article,
+.rpStats button {
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 22px;
+  border-radius: 14px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.rp5 article h2 {
+  margin: 0 0 20px;
+}
+.rpGrid,
+.rpStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 18px;
+}
+.rpStats {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 18px;
+}
+.rpStats strong {
+  display: block;
+  font-size: 26px;
+  color: var(--blue);
+}
+.rpBar,
+.rp5 .rpTick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+.rpBar > :first-child {
+  flex: 1;
+}
+.rp5 label:not(.rpTick) {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.rp5 input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.rp5 textarea {
+  resize: vertical;
+}
+.rp5 .rpPaper {
+  max-width: 860px;
+  margin: auto;
+  border-top: 5px solid var(--blue);
+  padding: 5%;
+}
+.rpPaper p {
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.rpPaper section {
+  border-top: 1px solid var(--line);
+  margin: 22px 0;
+}
+.rpPaper h3,
+.rpPaper small {
+  color: var(--blue);
+}
+.rp5 .rpPaper h2 {
+  font-size: 28px;
+  margin: 12px 0;
+}

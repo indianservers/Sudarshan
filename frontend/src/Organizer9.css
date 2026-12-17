@@ -1,0 +1,54 @@
+.org9 .bar {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.o9cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 20px;
+}
+.o9cols > div {
+  max-height: 65vh;
+  overflow: auto;
+}
+.o9cols form,
+.o9cols label,
+.o9cols .o9row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.o9cols input,
+.o9cols textarea {
+  min-width: 0;
+  width: 100%;
+}
+.o9cols .o9row {
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  width: 100%;
+  padding: 15px;
+  margin-bottom: 7px;
+}
+.o9row[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--soft);
+  border-color: var(--blue);
+}
+.o9cols form {
+  align-content: start;
+}
+.o9cols small {
+  color: var(--text);
+}
+@media (max-width: 1050px) {
+  .o9cols {
+    grid-template-columns: 1fr;
+  }
+  .o9cols > div {
+    max-height: 30vh;
+  }
+}

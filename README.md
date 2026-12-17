@@ -1,10 +1,18 @@
 # SUDARSHANA
 **Precision. Intelligence. Protection.**  
-Indian Servers Pvt. Ltd. · Phase 4 · Divya Astra AI preview
+Indian Servers Pvt. Ltd. · Phase 5 · Enterprise 1.0.0 preview
+
+[Phase 5 results](PHASE_5_REPORT.md) · [User guide](docs/user5.md) · [Administration](docs/admin5.md) · [Developer guide](docs/developer5.md) · [Release gates](RELEASE_READINESS.md)
 
 **Production release blocked.** See [readiness and staging procedure](PRODUCTION_READINESS_REPORT.md), [52-screen audit](FUNCTIONALITY_MATRIX.md) and [Phase 3 report](PHASE_3_REPORT.md).
 
 [See 12 screens](docs/screens.md) · [Development checklist](docs/plan.md)
+
+[HTTPS evidence, offline link traversal and local configuration checks](docs/verification6.md)
+
+[Ten workbench improvements and comparison notes](docs/workbench7.md)
+
+[Second workbench comparison and ten additional workflows](docs/workbench8.md)
 
 ## Divya Astra
 
@@ -33,7 +41,7 @@ On Linux use python3, .venv/bin/python and npm. On headless Linux set SUD_KEY to
 
 ## Choose a workspace
 
-The launcher defaults to demo. Set SUDARSHANA_MODE before launch to select demo, test or production. Stop your existing instance before starting another on the same management port. Use a fresh browser profile when changing between lab and sensitive workflows.
+The source command defaults to demo. The installed launcher and container default to production. Set SUDARSHANA_MODE before launch to select demo, test or production. Stop your existing instance before starting another on the same management port. Use a fresh browser profile when changing between lab and sensitive workflows.
 
 ~~~powershell
 $env:SUDARSHANA_MODE = "production"
@@ -86,3 +94,7 @@ The project read API and refresh event are provisional integration points for fu
 ## Verification
 
 See [production readiness](PRODUCTION_READINESS_REPORT.md) for the current build, unit tests, isolated browser workflows, tested environments and known limitations. Keep the management interface on loopback. Do not store credentials or sensitive customer data in this preview.
+
+## Review and workspace tools
+
+See the [30 additions and verification guide](docs/workbench9.md) for Review Organizer, Message Inspector, Sequence Lab and Workspace preferences.

@@ -1,0 +1,69 @@
+.inspect9 .h9layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 16px;
+  align-items: start;
+}
+.inspect9 section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.inspect9 textarea {
+  width: 100%;
+  min-height: 355px;
+  resize: vertical;
+  font:
+    13px/1.65 Consolas,
+    monospace;
+  margin: 12px 0;
+}
+.inspect9 .bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inspect9 h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.inspect9 h3 {
+  font-size: 13px;
+  color: var(--blue);
+  margin: 20px 0 8px;
+}
+.inspect9 p {
+  color: var(--text);
+  line-height: 1.55;
+}
+.inspect9 .h9pair {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  gap: 8px;
+}
+.inspect9 code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.inspect9 small {
+  color: var(--blue);
+}
+.inspect9 details {
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+.inspect9 summary {
+  cursor: pointer;
+  padding: 6px;
+}
+@media (max-width: 1100px) {
+  .inspect9 .h9layout {
+    grid-template-columns: 1fr;
+  }
+}

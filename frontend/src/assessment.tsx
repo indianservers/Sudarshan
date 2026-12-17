@@ -1,3 +1,4 @@
+import { RecordedMap, LabChecks } from "./Verification6";
 import { production } from "./mode";
 import React, { useState as state, lazy, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -135,6 +136,8 @@ export default function Assessment() {
             </div>
           ))}
       </div>
+      {page === 35 && <RecordedMap />}
+      {page === 32 && !production && <LabChecks />}
       {[32, 35, 36, 37, 47, 49, 51].includes(page) ? (
         <Insights />
       ) : [45, 46, 48].includes(page) ? (

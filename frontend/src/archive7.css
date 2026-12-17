@@ -1,0 +1,47 @@
+.archive7 {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.archive7 .bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.archive7 button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.archive7 select {
+  max-width: 100%;
+}
+.archive7 .bar select {
+  max-width: 220px;
+}
+.a7Rows {
+  overflow: auto;
+  max-height: 320px;
+}
+.a7Rows > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+.a7Rows code {
+  flex: 1 1 220px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.a7Rows b {
+  font-size: 12px;
+  color: var(--blue);
+}
+.a7Rows span {
+  max-width: 44%;
+  overflow-wrap: anywhere;
+}

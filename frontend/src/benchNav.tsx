@@ -62,6 +62,57 @@ const icons = [
 export function WorkbenchNav({ go, page }: any) {
   return (
     <>
+      <small>Review tools</small>
+      {[Files, Braces, ChartColumn, SlidersHorizontal].map((Icon, i) => (
+        <button
+          key={i}
+          title={names[100 + i]}
+          className={page === 100 + i ? "active" : ""}
+          onClick={() => go(100 + i)}
+        >
+          <Icon />
+          {names[100 + i]}
+        </button>
+      ))}
+      <small>Enterprise</small>
+      {[
+        [74, 75, "Command Center"],
+        [76, 77, "People & roles"],
+        [78, 79, "Remediation"],
+        [80, 81, "Report studio"],
+        [82, 85, "Operations"],
+        [86, 87, "Integrations"],
+        [88, 89, "Compliance"],
+        [90, 90, "Notifications"],
+        [91, 94, "System"],
+        [95, 96, "Academy"],
+        [97, 99, "Administration"],
+      ].map(([n, end, label]: any, i) => {
+        const Icon = [
+          ChartColumn,
+          KeyRound,
+          ClipboardCheck,
+          Files,
+          Workflow,
+          Boxes,
+          ShieldCheck,
+          RadioTower,
+          Wrench,
+          Map,
+          SlidersHorizontal,
+        ][i];
+        return (
+          <button
+            key={n}
+            title={names[n]}
+            className={page >= n && page <= end ? "active" : ""}
+            onClick={() => go(n)}
+          >
+            <Icon />
+            {label}
+          </button>
+        );
+      })}
       <small>Divya Astra</small>
       {[
         [52, 52, "AI Copilot"],

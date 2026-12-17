@@ -693,3 +693,7 @@ def install(app, project, changed):
             update(c, p, into, right, "Linked duplicate " + i)
         changed(p)
         return True
+
+    app.state.ops_preview=preview
+    app.state.ops_start=start
+    app.state.ops_control=control

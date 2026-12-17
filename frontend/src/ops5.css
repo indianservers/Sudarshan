@@ -1,0 +1,56 @@
+.ops5 {
+  padding: 20px;
+  overflow: auto;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+.ops5 article {
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.ops5 .bar,
+.ops5 fieldset {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ops5 fieldset {
+  border: none;
+  padding: 12px 0;
+}
+.ops5 label {
+  display: block;
+  margin: 10px 0;
+}
+.ops5 label input,
+.ops5 label select {
+  margin-inline: 8px;
+}
+.ops5 .course {
+  display: grid;
+  grid-template-columns: minmax(185px, 28%) 1fr;
+  gap: 20px;
+  margin-top: 16px;
+}
+.ops5 .course > div button {
+  width: 100%;
+  display: block;
+  text-align: left;
+  margin: 4px 0;
+}
+.ops5 p {
+  line-height: 1.7;
+  max-width: 75ch;
+}
+.ops5 progress {
+  accent-color: var(--blue);
+}
+@media (max-width: 750px) {
+  .ops5 .course {
+    display: block;
+  }
+}

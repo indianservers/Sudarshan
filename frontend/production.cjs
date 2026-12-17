@@ -42,13 +42,11 @@ const { chromium, expect } = require("@playwright/test");
     const request = page.waitForRequest((r) =>
       r.url().endsWith("/observations"),
     );
-    await page
-      .locator("#har-source")
-      .setInputFiles({
-        name: "metadata.har",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify({ log: { entries: [entry] } })),
-      });
+    await page.locator("#har-source").setInputFiles({
+      name: "metadata.har",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ log: { entries: [entry] } })),
+    });
     expect((await request).postData()).not.toContain("secret");
     await expect(page.locator(".toast")).toContainText("imported");
     await open("Security Intelligence");
@@ -68,6 +66,21 @@ const { chromium, expect } = require("@playwright/test");
     ).report;
     expect(report.records[0].path).toBe("/status");
     expect(report.counts.Observed).toBeGreaterThan(0);
+    const base = (await request).url().replace(/observations$/, "");
+    const headers = { Authorization: "Bearer " + process.env.SUD_KEY };
+    for (const name of ["fixture-walk", "lab6", "sites/start"]) {
+      const r = await fetch(base + name, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: '{"approved":true}',
+      });
+      expect(r.status).toBe(403);
+    }
+    const graph = await (await fetch(base + "map6", { headers })).json();
+    expect(graph.nodes.map((x) => x.url)).toEqual([
+      "https://qa.example.org/status",
+    ]);
+    expect(graph.edges).toHaveLength(0);
     expect(errors).toEqual([]);
     console.log("Production-mode contract passed with isolated fixture input");
   } catch (e) {

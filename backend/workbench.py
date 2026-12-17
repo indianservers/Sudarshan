@@ -34,6 +34,11 @@ def install(app, project, allowed, changed, key, origin, lab):
             project(c, p)
         return tls.info(p)
 
+    @app.post("/api/{p}/fixture-walk")
+    async def walk(p: str):
+        require_lab()
+        return await tls.walk(p)
+
     @app.post("/api/{p}/sites/{mode}")
     async def sites(p: str, mode: Literal["start", "stop"]):
         require_lab()
@@ -185,7 +190,7 @@ def install(app, project, allowed, changed, key, origin, lab):
             project(c, p)
             docs = rows(
                 c,
-                "select * from documents where p=? order by t desc,rowid desc limit 2000",
+                "select * from documents where p=? and kind!='lab6' order by t desc,rowid desc limit 2000",
                 p,
             )
             for x in docs:

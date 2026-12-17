@@ -44,6 +44,9 @@ class Sites:
             .serial_number(x509.random_serial_number())
             .not_valid_before(t - datetime.timedelta(minutes=1))
             .not_valid_after(t + datetime.timedelta(hours=24))
+            .add_extension(
+                x509.SubjectKeyIdentifier.from_public_key(signer.public_key()), False
+            )
             .add_extension(x509.BasicConstraints(ca=True, path_length=0), True)
             .add_extension(
                 x509.NameConstraints(
@@ -74,6 +77,13 @@ class Sites:
             .serial_number(x509.random_serial_number())
             .not_valid_before(t - datetime.timedelta(minutes=1))
             .not_valid_after(t + datetime.timedelta(hours=24))
+            .add_extension(
+                x509.AuthorityKeyIdentifier.from_issuer_public_key(signer.public_key()),
+                False,
+            )
+            .add_extension(
+                x509.SubjectKeyIdentifier.from_public_key(key.public_key()), False
+            )
             .add_extension(
                 x509.BasicConstraints(ca=False, path_length=None), critical=True
             )
@@ -141,19 +151,21 @@ class Sites:
             with engine.begin() as c:
                 c.exec_driver_sql(
                     "insert into traffic values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    insert(
-                        c,
-                        p,
-                        now(),
-                        f"127.0.0.1:{port}",
-                        url,
-                        "GET",
-                        200,
-                        0,
-                        len(body),
-                        mime,
-                        body,
-                        scheme="https",
+                    (
+                        record := insert(
+                            c,
+                            p,
+                            now(),
+                            f"127.0.0.1:{port}",
+                            url,
+                            "GET",
+                            200,
+                            0,
+                            len(body),
+                            mime,
+                            body,
+                            scheme="https",
+                        )
                     ),
                 )
             self.changed(p)
@@ -161,6 +173,7 @@ class Sites:
                 body,
                 media_type=mime,
                 headers={
+                    "X-Lab-Record": record[0],
                     "Cache-Control": "no-store",
                     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
                 },
@@ -205,3 +218,85 @@ class Sites:
         for s in self.servers:
             await s.shutdown()
         self.servers = []
+
+    async def walk(self, p):
+        """Check the two owned services and their declared JSON links only."""
+        from html.parser import HTMLParser
+        import httpx, hashlib, time
+
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.paths = set()
+
+            def handle_starttag(self, tag, attrs):
+                if tag == "a":
+                    self.paths.add(dict(attrs).get("href"))
+
+        if self.lock.locked():
+            raise HTTPException(409)
+        async with self.lock:
+            if self.owner != p:
+                raise HTTPException(403)
+            if time.monotonic() - getattr(self, "last_walk", -10) < 3:
+                raise HTTPException(429)
+            self.last_walk = time.monotonic()
+            for port, (_, link, _) in sites.items():
+                for path in ("/", link):
+                    self.check(p, path, "https", port)
+            context = ssl.create_default_context(cadata=self.anchor)
+            records = []
+            try:
+                async with asyncio.timeout(8), httpx.AsyncClient(
+                    verify=context, trust_env=False, timeout=2, follow_redirects=False
+                ) as client:
+                    for port, (_, link, _) in sites.items():
+                        for path in ("/", link):
+                            if self.owner != p:
+                                raise HTTPException(409)
+                            self.check(p, path, "https", port)
+                            async with client.stream(
+                                "GET", f"https://127.0.0.1:{port}{path}"
+                            ) as response:
+                                tls = response.extensions[
+                                    "network_stream"
+                                ].get_extra_info("ssl_object")
+                                fingerprint = hashlib.sha256(
+                                    tls.getpeercert(binary_form=True)
+                                ).hexdigest()
+                                if (
+                                    fingerprint
+                                    != self.cert.fingerprint(hashes.SHA256()).hex()
+                                ):
+                                    raise HTTPException(502)
+                                response.raise_for_status()
+                                body = await response.aread()
+                                if path == "/":
+                                    links = Links()
+                                    links.feed(body.decode())
+                                    if link not in links.paths:
+                                        raise HTTPException(502)
+                                records.append(
+                                    dict(
+                                        traffic=response.headers["x-lab-record"],
+                                        port=port,
+                                        path=path,
+                                        protocol=tls.version(),
+                                        cipher=tls.cipher()[0],
+                                        fingerprint=fingerprint,
+                                        status=response.status_code,
+                                        bytes=len(body),
+                                        sha256=hashlib.sha256(body).hexdigest(),
+                                    )
+                                )
+            except (httpx.HTTPError, TimeoutError, KeyError, AttributeError) as exc:
+                raise HTTPException(502, "Loopback verification failed") from exc
+            with engine.begin() as c:
+                audit(
+                    c,
+                    p,
+                    "Verified local HTTPS responses "
+                    + ", ".join(x["traffic"] for x in records),
+                )
+            self.changed(p)
+            return dict(records=records)

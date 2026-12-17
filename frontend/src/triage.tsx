@@ -1,3 +1,4 @@
+import { activity, reviewBatch } from "./issueLogic8";
 import { useState, useEffect } from "react";
 import {
   Download,
@@ -302,6 +303,63 @@ function Finding({ x, close }: any) {
   );
 }
 
+function ActivityPanel({ rows, open }: any) {
+  const [event, filter] = useState(""),
+    [limit, more] = useState(50);
+  const all = activity(rows),
+    items = all.filter((x) => !event || x.event === event);
+  return (
+    <details>
+      <summary>Finding activity · {items.length} events</summary>
+      <p>
+        Retained history for filtered findings. Export includes decision
+        reasons. Keep the file private.
+      </p>
+      <div className="bar">
+        <select
+          aria-label="Activity type"
+          value={event}
+          onChange={(e) => {
+            filter(e.target.value);
+            more(50);
+          }}
+        >
+          <option value="">All event types</option>
+          {Array.from(
+            new Set<string>(all.map((x) => x.event).filter(Boolean)),
+          ).map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+        <button
+          disabled={!items.length}
+          onClick={() => download("finding-activity.json", items)}
+        >
+          Export activity
+        </button>
+      </div>
+      <div
+        className="tri-timeline"
+        style={{ maxHeight: 300, overflow: "auto" }}
+      >
+        {items.slice(0, limit).map((h, i) => (
+          <div key={i}>
+            <button onClick={() => open(h.id)}>
+              {h.title} · {h.id.slice(0, 8)}
+            </button>
+            <p>
+              {date(h.t)} UTC · {h.event} · {h.severity} · {h.status}
+            </p>
+            {h.reason && <p>{h.reason}</p>}
+          </div>
+        ))}
+        {items.length > limit && (
+          <button onClick={() => more(limit + 50)}>Show more events</button>
+        )}
+      </div>
+    </details>
+  );
+}
 export default function Triage() {
   const { page, findings, p, send, bridge, go, review } = useApp();
   const [id, open] = useState(""),
@@ -354,6 +412,47 @@ export default function Triage() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [id]);
+
+  const blank = { status: "", reviewer: "", reason: "", due: "" };
+  const [edit, update] = useState(blank),
+    [message, report] = useState("");
+  async function batch() {
+    const jobs = reviewBatch(seen, edit);
+    if (!jobs.length)
+      return toast("Enter a decision reason and change at least one field.");
+    if (
+      !confirm(
+        "Apply " +
+          [edit.status, edit.reviewer, edit.due].filter(Boolean).join(" · ") +
+          " to " +
+          jobs.length +
+          " findings? Updates are saved individually.",
+      )
+    )
+      return;
+    setPending(true);
+    let count = 0;
+    try {
+      for (const job of jobs) {
+        report("Updating " + (count + 1) + " of " + jobs.length);
+        await review(job.id, job.patch);
+        count++;
+      }
+      update(blank);
+      report("Updated " + count + " findings");
+    } catch {
+      report(
+        "Interrupted after " +
+          count +
+          " successful updates. Refresh and check the timeline before retrying.",
+      );
+    } finally {
+      S((old) =>
+        old.filter((id) => !jobs.slice(0, count).some((x) => x.id === id)),
+      );
+      setPending(false);
+    }
+  }
   async function bulk() {
     setPending(true);
     try {
@@ -513,6 +612,70 @@ export default function Triage() {
                 ))}
               </div>
             </details>
+            <ActivityPanel rows={rows} open={open} />
+            {message && <p role="status">{message}</p>}
+            {!!seen.length && (
+              <details>
+                <summary>Bulk review · {seen.length} selected</summary>
+                <p>
+                  Blank fields retain existing values. Changes affect only
+                  selected, filtered findings.
+                </p>
+                <fieldset disabled={pending} className="tri-form">
+                  <label>
+                    New status
+                    <select
+                      value={edit.status}
+                      onChange={(e) =>
+                        update({ ...edit, status: e.target.value })
+                      }
+                    >
+                      <option value="">Keep status</option>
+                      {statuses.map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Assign reviewer
+                    <input
+                      maxLength={80}
+                      value={edit.reviewer}
+                      onChange={(e) =>
+                        update({ ...edit, reviewer: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    New due date
+                    <input
+                      type="date"
+                      value={edit.due}
+                      onChange={(e) => update({ ...edit, due: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Batch reason
+                    <input
+                      maxLength={1000}
+                      required
+                      value={edit.reason}
+                      onChange={(e) =>
+                        update({ ...edit, reason: e.target.value })
+                      }
+                    />
+                  </label>
+                  <button
+                    disabled={
+                      !edit.reason.trim() || !reviewBatch(seen, edit).length
+                    }
+                    onClick={batch}
+                  >
+                    Apply review
+                  </button>
+                </fieldset>
+              </details>
+            )}
             {!!seen.length && (
               <div className="bar">
                 {seen.length} selected

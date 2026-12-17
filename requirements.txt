@@ -45,3 +45,11 @@ scikit-learn==1.10.0
 scipy==1.18.1
 threadpoolctl==3.8.0
 tzdata==2026.6
+charset-normalizer==3.5.3
+et_xmlfile==2.0.0
+lxml==6.2.1
+openpyxl==3.1.5
+pillow==13.0.0
+pypdf==7.4.1
+python-docx==1.2.0
+reportlab==5.1.3

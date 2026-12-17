@@ -2,6 +2,7 @@ import { production } from "./mode";
 import React, { lazy, Suspense, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Context, names, useApp, api, toast, date, download } from "./core";
+import { FixtureWalk } from "./Verification6";
 import Analyzer from "./analyzer";
 import {
   ShieldCheck,
@@ -12,6 +13,13 @@ import {
   Minimize2,
 } from "lucide-react";
 import "./bench.css";
+const Tools9 = [
+  lazy(() => import("./Organizer9")),
+  lazy(() => import("./Inspector9")),
+  lazy(() => import("./Sequence9")),
+  lazy(() => import("./Preferences9")),
+];
+const Enterprise = lazy(() => import("./Enterprise5"));
 const Astra = lazy(() => import("./Astra")),
   Analytics4 = lazy(() => import("./Analytics4")),
   Ext4 = lazy(() => import("./Ext4")),
@@ -82,6 +90,7 @@ export default function Workbench() {
     return () => window.removeEventListener("keydown", esc);
   }, []);
   if (!work.data) return <p>{work.error?.message || "Loading workbench…"}</p>;
+  const Tool9 = Tools9[page - 100];
   const utility = [18, 19, 20, 26].includes(page);
   return (
     <Context.Provider value={{ ...app, ...work.data, store, remove, execute }}>
@@ -122,7 +131,11 @@ export default function Workbench() {
           </button>
         </div>
         <Suspense fallback="Loading tool…">
-          {page >= 52 ? (
+          {Tool9 ? (
+            <Tool9 />
+          ) : page >= 72 ? (
+            <Enterprise />
+          ) : page >= 52 ? (
             <>
               <div
                 className="bar"
@@ -428,6 +441,7 @@ function TLS() {
         </section>
       </div>
       <section>
+        <FixtureWalk active={x.active} />
         <h2>Browser archives</h2>
         <button onClick={() => go(31)}>Open Traffic Analyzer</button>
       </section>

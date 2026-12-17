@@ -1,3 +1,5 @@
+import { usable9, defaults9, type Config9 } from "./prefs9";
+import ProjectSearch from "./ProjectSearch";
 import { production } from "./mode";
 import { configure, mode, labOnly } from "./mode";
 import React, { useState as state, useEffect, lazy, Suspense } from "react";
@@ -172,6 +174,9 @@ function Workspace(props: any) {
   const [page, setPage] = pref("page" + id, 0),
     [tabs, setTabs] = pref("tabs" + id, [0]),
     [pins, pin] = pref("pins" + id, [0]),
+    [config9, configure9] = pref("prefs9:" + id, defaults9),
+    [closed9, remember9] = pref("closed9:" + id, []),
+    [locator, locate] = state<string | null>(null),
     [palette, show] = state(false),
     [term, search] = state(""),
     [f, filter] = state<any>(initial),
@@ -206,11 +211,55 @@ function Workspace(props: any) {
     search("");
     transfer({});
     setPage(n);
+    if (closed9.includes(n)) remember9(closed9.filter((v: number) => v !== n));
     if (!tabs.includes(n)) setTabs([...tabs, n]);
     filter({ ...initial, hours: n === 0 ? 24 : 87600, ...values });
     pause(false);
     if (n !== 6) select(null);
   };
+  const settings: Config9 = config9;
+  function reopen9(n: number) {
+    if (!usable9(n)) return;
+    remember9(closed9.filter((i: number) => i !== n));
+    go(n);
+  }
+  function layout9(next: number[], pinned: number[]) {
+    const keep = next.filter(usable9);
+    if (!keep.length) return;
+    const removed = tabs.filter((n: number) => !keep.includes(n));
+    go(keep[0]);
+    remember9(
+      [...new Set([...removed, ...closed9])]
+        .filter((n) => n !== 103 && !keep.includes(n))
+        .slice(0, 15),
+    );
+    setTabs(keep);
+    pin(pinned.filter((n) => keep.includes(n)));
+  }
+  useEffect(() => {
+    if (settings.home !== null && usable9(settings.home)) go(settings.home);
+  }, []);
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if (
+        !e.altKey ||
+        !e.shiftKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.repeat ||
+        document.querySelector("dialog[open],.shade,[role=dialog]")
+      )
+        return;
+      const index = Number(e.code.match(/^Digit([1-9])$/)?.[1]) - 1;
+      const n = settings.keys[index];
+      if (n != null && usable9(n)) {
+        e.preventDefault();
+        go(n);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  });
   const refresh = () => client.invalidateQueries({ queryKey: [id] });
   useEffect(() => {
     let closed = false,
@@ -246,7 +295,7 @@ function Workspace(props: any) {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
-        show(true);
+        if (!document.querySelector("dialog[open]")) show(true);
       }
       if (e.key === "Escape") show(false);
     }
@@ -289,6 +338,9 @@ function Workspace(props: any) {
   };
   useEffect(() => {
     document
+      .querySelector("aside nav .active")
+      ?.scrollIntoView({ block: "nearest" });
+    document
       .querySelector(".tabs .current")
       ?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [page]);
@@ -314,16 +366,40 @@ function Workspace(props: any) {
         paused,
         pause,
         exportFile,
+        settings,
+        configure9,
+        layout9,
+        reopen9,
+        closed9,
+        tabs,
+        pins,
         limit,
       }}
     >
-      <div className={"shell " + (mini ? "mini" : "")}>
+      <div
+        className={"shell " + (mini ? "mini" : "")}
+        style={{
+          zoom: settings.scale / 100,
+          height: 10000 / settings.scale + "vh",
+        }}
+      >
         <aside>
           <div className="brand">
             <Mark />
             <strong>SUDARSHANA</strong>
           </div>
           <nav>
+            {settings.favorites.some(usable9) && <small>Favorites</small>}
+            {settings.favorites.filter(usable9).map((n) => (
+              <button
+                key={n}
+                title={"Favorite · " + names[n]}
+                onClick={() => go(n)}
+              >
+                <Pin />
+                {names[n]}
+              </button>
+            ))}
             {names.slice(0, 10).map((name, i) => {
               if (labOnly(i)) return null;
               let Icon = icons[i];
@@ -410,7 +486,7 @@ function Workspace(props: any) {
             <button title="Switch theme" onClick={() => toggle(!dark)}>
               {dark ? <Sun /> : <Moon />}
             </button>
-            <button title="Notifications" onClick={() => go(8)}>
+            <button title="Notifications" onClick={() => go(90)}>
               <Bell />
             </button>
             <button
@@ -450,6 +526,12 @@ function Workspace(props: any) {
                       if (pins.includes(n))
                         return pin(pins.filter((v: number) => v !== n));
                       let a = tabs.filter((v: number) => v !== n);
+                      remember9(
+                        [n, ...closed9.filter((i: number) => i !== n)].slice(
+                          0,
+                          15,
+                        ),
+                      );
                       setTabs(a);
                       if (page === n) {
                         transfer({});
@@ -509,10 +591,13 @@ function Workspace(props: any) {
             {d?.memory} MB <i />
             {p.name}
             <i />
-            v0.3.0 preview
+            v1.0.0 preview
           </footer>
         </main>
       </div>
+      {locator !== null && (
+        <ProjectSearch initial={locator} close={() => locate(null)} />
+      )}
       {palette && (
         <div className="shade" onMouseDown={() => show(false)}>
           <section onMouseDown={(e) => e.stopPropagation()}>
@@ -525,6 +610,20 @@ function Workspace(props: any) {
                 if (e.key === "Enter") go(4, { q: term });
               }}
             />
+            <button
+              onClick={() => {
+                show(false);
+                locate(term);
+              }}
+            >
+              <Search />
+              Search project records
+            </button>
+            {closed9.some(usable9) && (
+              <button onClick={() => reopen9(closed9.find(usable9))}>
+                Reopen last closed tool · {names[closed9.find(usable9)]}
+              </button>
+            )}
             {names.map(
               (n, i) =>
                 !labOnly(i) &&
@@ -544,21 +643,31 @@ function Workspace(props: any) {
     </Context.Provider>
   );
 }
+document.body.classList.toggle("contrast5", localStorage.contrast5 === "true");
 const root = createRoot(document.getElementById("root")!);
-api("bootstrap")
-  .then(({ mode }) => {
-    configure(mode);
+if (!sessionStorage.keyToken || sessionStorage.keyToken.startsWith("member_")) {
+  import("./Enterprise5").then(({ Member5 }) =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <App />
+        <Member5 />
       </QueryClientProvider>,
-    );
-  })
-  .catch(() =>
-    root.render(
-      <p>
-        Unable to verify the application mode. Reopen the workspace from the
-        current launcher.
-      </p>,
     ),
   );
+} else
+  api("bootstrap")
+    .then(({ mode }) => {
+      configure(mode);
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <App />
+        </QueryClientProvider>,
+      );
+    })
+    .catch(() =>
+      root.render(
+        <p>
+          Unable to verify the application mode. Reopen the workspace from the
+          current launcher.
+        </p>,
+      ),
+    );

@@ -1,3 +1,5 @@
+import FrameReview8 from "./FrameReview8";
+import { queueForReview } from "./Organizer9";
 import { production } from "./mode";
 import React, { useState, useRef, useEffect } from "react";
 import { TabulatorFull as Table } from "tabulator-tables";
@@ -240,8 +242,17 @@ function Viewer({ x }: any) {
     </section>
   );
 }
-function Grid({ items, pick }: any) {
+const palette = new Map([
+  ["Amber", "#e7a119"],
+  ["Blue", "#327bee"],
+  ["Green", "#13a281"],
+  ["Rose", "#e54c78"],
+  ["Violet", "#9357dd"],
+]);
+function Grid({ items, pick, colors, checked, toggle }: any) {
   const ref = useRef<HTMLDivElement>(null);
+  const selection = useRef({ checked, toggle });
+  selection.current = { checked, toggle };
   const fn = useRef(pick);
   fn.current = pick;
   useEffect(() => {
@@ -252,7 +263,34 @@ function Grid({ items, pick }: any) {
       movableColumns: true,
       selectableRows: 1,
       columnDefaults: { formatter: "plaintext", minWidth: 78 },
+      rowFormatter(row) {
+        const color = palette.get(colors?.[row.getData().id]);
+        row.getElement().style.borderLeft = color ? "5px solid " + color : "";
+      },
       columns: [
+        ...(colors
+          ? [
+              {
+                title: "Pick",
+                width: 55,
+                minWidth: 55,
+                headerSort: false,
+                formatter: (cell: any) => {
+                  const box = document.createElement("input");
+                  const id = cell.getRow().getData().id;
+                  box.type = "checkbox";
+                  box.style.cssText = "width:16px;height:16px;cursor:pointer";
+                  box.setAttribute("aria-label", "Pick record " + id);
+                  box.checked = selection.current.checked.includes(id);
+                  box.onclick = (e) => {
+                    e.stopPropagation();
+                    selection.current.toggle(id);
+                  };
+                  return box;
+                },
+              },
+            ]
+          : []),
         { title: "#", formatter: "rownum", width: 55, minWidth: 50 },
         ...[
           "t",
@@ -309,7 +347,7 @@ function Grid({ items, pick }: any) {
       fn.current(row.getData(), true);
     });
     return () => table.destroy();
-  }, [items]);
+  }, [items, colors]);
   return (
     <div className="gridwrap">
       <div ref={ref} />
@@ -425,7 +463,52 @@ export default function Traffic() {
       limit,
       exportFile,
     } = useApp(),
-    [saved, save] = pref("filter" + p.id, null);
+    [saved, save] = pref("filter" + p.id, null),
+    [presets, store] = pref("trafficPresets:" + p.id, []),
+    [marks, mark] = pref("trafficMarks:" + p.id, {}),
+    [color, setColor] = useState(""),
+    [preset, setPreset] = useState(""),
+    [ids, setIds] = useState<string[]>([]);
+  const shown = React.useMemo(
+    () =>
+      page === 4 && color
+        ? d.items.filter((r: any) =>
+            color === "Any" ? marks[r.id] : marks[r.id] === color,
+          )
+        : d.items,
+    [page, d.items, color, marks],
+  );
+  const picked = shown.filter((r: any) => ids.includes(r.id));
+  const view = JSON.stringify([page, f, color]);
+  useEffect(() => {
+    setIds([]);
+  }, [view]);
+  function addFilter() {
+    const name = prompt(
+      "Filter name · saved locally in this browser. Do not save sensitive searches.",
+      preset,
+    )?.trim();
+    if (!name) return;
+    if (name.length > 60) return toast("Use at most 60 characters");
+    if (
+      presets.some((v: any) => v.name === name) &&
+      !confirm("Replace this saved filter?")
+    )
+      return;
+    store([
+      ...presets.filter((v: any) => v.name !== name),
+      { name, filter: { ...f, page: 0 }, color },
+    ]);
+    setPreset(name);
+  }
+  function paint(value: string) {
+    const next = { ...marks };
+    for (const row of picked)
+      if (value === "Clear") delete next[row.id];
+      else next[row.id] = value;
+    mark(next);
+    setIds([]);
+  }
   let x = selected || d.items[0],
     ws = page === 7,
     total = ws ? d.channels.messages : d.total;
@@ -513,7 +596,15 @@ export default function Traffic() {
               <Save />
             </button>
             {saved && <button onClick={() => filter(saved)}>Restore</button>}
-            <button onClick={() => go(page)}>Reset</button>
+            <button
+              onClick={() => {
+                setColor("");
+                setPreset("");
+                go(page);
+              }}
+            >
+              Reset
+            </button>
             <div className="spacer" />
             <button disabled={!d.items.length} onClick={csv}>
               Page CSV
@@ -548,44 +639,116 @@ export default function Traffic() {
               />
             </div>
           )}
-          {ws ? (
-            <div className="columns">
-              <section className="tree">
-                {Array.from(
-                  new Set<string>(d.items.map((i: any) => i.sid)),
-                ).map((s) => (
-                  <details open key={s}>
-                    <summary>Session {s.slice(0, 8)} · Closed</summary>
-                    {d.items
-                      .filter((i: any) => i.sid === s)
-                      .map((i: any) => (
-                        <button key={i.id} onClick={() => select(i)}>
-                          {time(i.t)} · {i.direction} · {i.size} B
-                        </button>
-                      ))}
-                  </details>
+          {page === 4 && (
+            <div className="bar tools" style={{ flexWrap: "wrap" }}>
+              <select
+                aria-label="Named history filters"
+                style={{ maxWidth: 200 }}
+                value={preset}
+                onChange={(e) => {
+                  const entry = presets.find(
+                    (v: any) => v.name === e.target.value,
+                  );
+                  setPreset(e.target.value);
+                  if (entry) {
+                    change(entry.filter);
+                    setColor(entry.color);
+                  }
+                }}
+              >
+                <option value="">Saved views</option>
+                {presets.map((v: any) => (
+                  <option key={v.name}>{v.name}</option>
                 ))}
-              </section>
-              <section>
-                {x ? (
-                  <>
-                    <h2>
-                      {x.direction} · {x.host}
-                      {x.path}
-                    </h2>
-                    <p>
-                      {date(x.t)} UTC · {x.sid}
-                    </p>
-                    <Editor
-                      text={JSON.stringify(JSON.parse(x.body), null, 2)}
-                      lang="json"
-                    />
-                  </>
-                ) : (
-                  "Run the echo fixture to observe messages."
-                )}
-              </section>
+              </select>
+              <button onClick={addFilter}>Save view</button>
+              <button
+                disabled={!preset}
+                onClick={() => {
+                  if (confirm("Remove saved view?")) {
+                    store(presets.filter((v: any) => v.name !== preset));
+                    setPreset("");
+                  }
+                }}
+              >
+                Remove view
+              </button>
+              <select
+                aria-label="Highlights on this page"
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+              >
+                <option value="">All page rows</option>
+                <option value="Any">Highlighted on page</option>
+                {[...palette.keys()].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+              <span>
+                {shown.length} shown · {picked.length} picked
+              </span>
+              <select
+                aria-label="Highlight picked rows"
+                disabled={!picked.length}
+                value=""
+                onChange={(e) => paint(e.target.value)}
+              >
+                <option value="" disabled>
+                  Highlight…
+                </option>
+                {[...palette.keys(), "Clear"].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+              <button
+                disabled={!picked.length}
+                title="Export picked metadata without notes or bodies"
+                onClick={() =>
+                  exportFile(
+                    "picked-metadata.json",
+                    picked.map(
+                      ({
+                        id,
+                        t,
+                        method,
+                        scheme,
+                        host,
+                        path,
+                        status,
+                        ms,
+                        size,
+                        mime,
+                      }: any) => ({
+                        id,
+                        t,
+                        method,
+                        scheme,
+                        host,
+                        path,
+                        status,
+                        ms,
+                        size,
+                        mime,
+                        highlight: marks[id],
+                      }),
+                    ),
+                  )
+                }
+              >
+                Picked JSON
+              </button>
+              <button
+                disabled={!picked.length}
+                onClick={() => {
+                  if (queueForReview(p.id, picked)) go(100);
+                }}
+              >
+                Send to Organizer
+              </button>
             </div>
+          )}
+          {ws ? (
+            <FrameReview8 key={view} rows={d.items} Editor={Editor} />
           ) : (
             <div className={page === 3 ? "inspect" : ""}>
               {page === 3 && (
@@ -606,7 +769,17 @@ export default function Traffic() {
                 </section>
               )}
               <Grid
-                items={d.items}
+                key={view}
+                items={shown}
+                colors={page === 4 ? marks : undefined}
+                checked={ids}
+                toggle={(id: string) =>
+                  setIds((old) =>
+                    old.includes(id)
+                      ? old.filter((x) => x !== id)
+                      : [...old, id],
+                  )
+                }
                 pick={(row: any, expand: boolean) => {
                   select(row);
                   if (expand) go(6);

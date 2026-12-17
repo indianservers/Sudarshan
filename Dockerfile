@@ -13,5 +13,5 @@ COPY sdk sdk
 COPY test-lab test-lab
 COPY --from=client /client/dist frontend/dist
 USER studio
-ENV SUD_DB=/data/sudarshana.db
+ENV SUDARSHANA_MODE=production SUD_DB=/data/sudarshana.production.db
 CMD ["python","-m","backend.main"]

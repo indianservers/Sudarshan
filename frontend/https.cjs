@@ -64,6 +64,22 @@ const { chromium, firefox, expect } = require("@playwright/test"),
     } finally {
       await ctx.close();
     }
+    const walk = await api(id + "/fixture-walk", {});
+    expect(walk.records.map((x) => x.path)).toEqual([
+      "/",
+      "/catalog",
+      "/",
+      "/forecast",
+    ]);
+    for (const r of walk.records) {
+      expect(r.protocol).toMatch(/^TLSv1\.[23]$/);
+      expect(r.fingerprint).toHaveLength(64);
+      expect(r.status).toBe(200);
+      const graph = await api(id + "/map6?start=" + r.traffic);
+      expect(graph.nodes.some((x) => x.id === r.traffic)).toBeTruthy();
+      if (r.path === "/") expect(graph.visited).toBeGreaterThan(1);
+    }
+    console.log("Verified fixture walk and stored graph");
   } finally {
     await chrome.close();
     await api(id + "/sites/stop", {});

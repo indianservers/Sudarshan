@@ -2,6 +2,10 @@ services:
   studio:
     build: .
     network_mode: host
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     environment:
       SUD_KEY: ${SUD_KEY:?Set a private random token}
     volumes:
