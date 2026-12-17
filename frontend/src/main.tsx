@@ -57,6 +57,7 @@ import Manage from "./manage";
 import { WorkbenchNav } from "./benchNav";
 const Assistant = lazy(() => import("./Astra"));
 const Workbench = lazy(() => import("./bench"));
+const Intercept = lazy(() => import("./Intercept10"));
 const Traffic = lazy(() => import("./traffic"));
 const icons = [
   LayoutDashboard,
@@ -424,6 +425,16 @@ function Workspace(props: any) {
                   </button>
                   {i === 3 && (
                     <button
+                      title={names[104]}
+                      className={page === 104 ? "active" : ""}
+                      onClick={() => go(104)}
+                    >
+                      <Radio />
+                      {names[104]}
+                    </button>
+                  )}
+                  {i === 3 && (
+                    <button
                       title="Traffic Analyzer"
                       className={page === 31 ? "active" : ""}
                       onClick={() => go(31)}
@@ -557,6 +568,15 @@ function Workspace(props: any) {
                   <section>
                     <h2>Lab-only feature</h2>Unavailable in production.
                   </section>
+                ) : page === 104 ? (
+                  result.isPlaceholderData && !bridge.review ? (
+                    "Loading records..."
+                  ) : (
+                    <Intercept
+                      reload={result.refetch}
+                      key={bridge.stamp || 0}
+                    />
+                  )
                 ) : page >= 12 ? (
                   <Workbench key={page + ":" + String(bridge.stamp || 0)} />
                 ) : page === 0 ? (

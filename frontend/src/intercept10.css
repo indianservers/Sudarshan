@@ -1,0 +1,78 @@
+.ir10 {
+  padding: 18px;
+  overflow: auto;
+  height: 100%;
+  min-width: 0;
+}
+.ir10 .bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.ir10 progress {
+  accent-color: #158877;
+  height: 10px;
+}
+.ir10 input {
+  width: auto;
+}
+.ir10 input[type="number"] {
+  width: 86px;
+}
+.irbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+.ircard,
+.irlist {
+  border: 1px solid #8997af55;
+  border-radius: 10px;
+  overflow: auto;
+  max-height: 58vh;
+}
+.ircard {
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.irlist button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 64px 60px 1fr 40px 68px 76px;
+  gap: 6px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #8997af33;
+  border-radius: 0;
+  height: 42px;
+}
+.irlist button[aria-pressed="true"] {
+  background: #4186ee22;
+  box-shadow: inset 3px 0 #4186ee;
+}
+.irlist span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ircard table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+}
+.ircard td,
+.ircard th {
+  white-space: normal;
+  padding: 7px;
+}
+@media (max-width: 1200px) {
+  .irbody {
+    grid-template-columns: 1fr;
+  }
+  .irlist {
+    max-height: 32vh;
+  }
+}

@@ -172,6 +172,7 @@ export const names = [
   "Message Inspector",
   "Sequence Lab",
   "Workspace preferences",
+  "Intercept Review",
 ];
 export const initial = {
   q: "",

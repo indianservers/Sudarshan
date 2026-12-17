@@ -17,7 +17,7 @@ it("only restores valid and available workspace tools", async () => {
     { keys: [] },
     { favorites: [100, 100] },
     { scale: 140 },
-    { home: 104 },
+    { home: 105 },
     { version: 2 },
   ])
     expect(() => read(changes)).toThrow();

@@ -1,3 +1,4 @@
+import { snapshot } from "./review10";
 import FrameReview8 from "./FrameReview8";
 import { queueForReview } from "./Organizer9";
 import { production } from "./mode";
@@ -453,6 +454,7 @@ export default function Traffic() {
       p,
       d,
       go,
+      send,
       f,
       change,
       select,
@@ -736,6 +738,12 @@ export default function Traffic() {
                 }
               >
                 Picked JSON
+              </button>
+              <button
+                disabled={!picked.length}
+                onClick={() => send(104, { review: snapshot(picked) })}
+              >
+                Intercept Review
               </button>
               <button
                 disabled={!picked.length}
