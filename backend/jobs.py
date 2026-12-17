@@ -4,6 +4,7 @@ import asyncio, json, time
 from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ConfigDict
+from .db import require_lab
 from .db import engine, rows, uid, now
 
 
@@ -204,6 +205,7 @@ def install(app, project, execute, log, changed):
 
     @app.post("/api/{p}/jobs")
     async def start(p: str, plan: Plan):
+        require_lab()
         plan.validate_plan()
         if len(live) >= 4 or sum(x[0] == p for x in live.values()) >= 2:
             raise HTTPException(429)
@@ -259,6 +261,8 @@ def install(app, project, execute, log, changed):
 
     @app.post("/api/emergency/stop")
     async def shutdown():
+        if hasattr(app.state, "stop_assessments"):
+            await app.state.stop_assessments()
         await asyncio.gather(*(cancel(j) for j in list(live)))
         return True
 

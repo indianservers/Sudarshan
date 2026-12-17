@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Literal
 import psutil, asyncio
+from .db import MODE, require_lab
 from .db import engine, init, rows, uid, now, audit, insert
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test-lab"))
@@ -102,6 +103,11 @@ def project(c, p):
     return json.loads(a[0]["config"])
 
 
+@app.get("/api/bootstrap")
+def bootstrap():
+    return {"mode": MODE}
+
+
 @app.get("/api/projects")
 def projects():
     with engine.connect() as c:
@@ -146,6 +152,10 @@ async def delete(p: str):
             (p,),
         ).scalar():
             raise HTTPException(409, "Stop active jobs before deleting this project.")
+        if c.exec_driver_sql(
+            "select count(*) from assessments where p=? and finished is null", (p,)
+        ).scalar():
+            raise HTTPException(409)
         c.exec_driver_sql("delete from projects where id=?", (p,))
         audit(c, p, "Project deleted")
     running.discard(p)
@@ -248,6 +258,8 @@ class Action(BaseModel):
 
 @app.post("/api/{p}/action")
 def action(p: str, a: Action):
+    if a.action in ("Start", "Stop"):
+        require_lab()
     with engine.begin() as c:
         cfg = project(c, p)
         if a.action == "Start":
@@ -284,6 +296,7 @@ def action(p: str, a: Action):
 
 @app.post("/api/{p}/lab/{name}")
 def observe(p: str, name: str):
+    require_lab()
     path = "/" + name
     scheme = "ws" if name == "echo" else "http"
     if name not in lab.fixtures and name != "echo":
@@ -408,6 +421,12 @@ async def events(ws: WebSocket, p: str):
 from .workbench import install
 
 workbench = install(app, project, allowed, changed, key, origin, lab)
+from .assessment import install as install_assessment
+
+install_assessment(app, project, changed)
+from . import intake
+
+intake.install(app, project, changed)
 app.mount("/", StaticFiles(directory="frontend/dist", html=True, check_dir=False))
 if __name__ == "__main__":
     import uvicorn

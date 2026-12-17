@@ -1,4 +1,5 @@
 import asyncio, json, time, re
+from .db import MODE, require_lab
 from .db import engine, uid, rows, audit, now, insert
 from .sites import Sites
 from fastapi import HTTPException, WebSocket
@@ -25,7 +26,7 @@ def install(app, project, allowed, changed, key, origin, lab):
         changed(p)
 
     tls = Sites(check, changed)
-    app.state.sites=tls
+    app.state.sites = tls
 
     @app.get("/api/{p}/sites")
     def info(p: str):
@@ -35,6 +36,7 @@ def install(app, project, allowed, changed, key, origin, lab):
 
     @app.post("/api/{p}/sites/{mode}")
     async def sites(p: str, mode: Literal["start", "stop"]):
+        require_lab()
         if mode == "start":
             await tls.start(p)
         elif tls.owner == p:
@@ -160,6 +162,7 @@ def install(app, project, allowed, changed, key, origin, lab):
         req: Request,
         source: Literal["Request Studio", "API Studio"] = "Request Studio",
     ):
+        require_lab()
         try:
             data = await req.json()
         except (ValueError, RecursionError):
@@ -200,6 +203,27 @@ def install(app, project, allowed, changed, key, origin, lab):
             )
             return dict(docs=docs, history=history, operations=operations)
 
+    def editable(c, p, i):
+        if (
+            MODE == "production"
+            and c.exec_driver_sql(
+                "select 1 from documents d, json_each(d.data,'$.links') l where d.p=? and d.kind='finding' and l.value=? limit 1",
+                (p, i),
+            ).scalar()
+        ):
+            raise HTTPException(409, "Preserve evidence linked to a finding.")
+        # Automatically generated records retain their original evidence.
+        record = rows(
+            c,
+            "select data from documents where p=? and id=? and kind in ('finding','evidence')",
+            p,
+            i,
+        )
+        if record and json.loads(record[0]["data"]).get("assessmentFinding"):
+            raise HTTPException(
+                409, "Manage this record through the assessment review API."
+            )
+
     @app.post("/api/{p}/documents")
     def save(p: str, doc: Document):
         data = json.dumps(doc.data, ensure_ascii=False)
@@ -210,7 +234,29 @@ def install(app, project, allowed, changed, key, origin, lab):
         i = doc.id or uid()
         with engine.begin() as c:
             project(c, p)
+            if MODE == "production" and doc.kind == "finding":
+                links = doc.data.get("links")
+                rule = doc.data.get("rule")
+                if (
+                    not isinstance(rule, str)
+                    or not rule.strip()
+                    or not isinstance(links, list)
+                    or not 1 <= len(links) <= 100
+                ):
+                    raise HTTPException(422)
+                for link in links:
+                    if (
+                        not isinstance(link, str)
+                        or not c.exec_driver_sql(
+                            "select 1 from documents where p=? and id=? and kind='evidence'",
+                            (p, link),
+                        ).scalar()
+                    ):
+                        raise HTTPException(422)
+            if "assessmentFinding" in doc.data:
+                raise HTTPException(422)
             if doc.id:
+                editable(c, p, doc.id)
                 if not c.exec_driver_sql(
                     "update documents set t=?,title=?,data=? where p=? and id=? and kind=?",
                     (now(), doc.title, data, p, i, doc.kind),
@@ -227,6 +273,7 @@ def install(app, project, allowed, changed, key, origin, lab):
     @app.delete("/api/{p}/documents/{i}")
     def remove(p: str, i: str):
         with engine.begin() as c:
+            editable(c, p, i)
             if not c.exec_driver_sql(
                 "delete from documents where p=? and id=?", (p, i)
             ).rowcount:
@@ -248,6 +295,8 @@ def install(app, project, allowed, changed, key, origin, lab):
 
     @app.websocket("/studio/{p}")
     async def echo(ws: WebSocket, p: str):
+        if MODE == "production":
+            return await ws.close(code=1008)
         if ws.headers.get("origin") != origin or ws.headers.get("host") != origin[7:]:
             return await ws.close()
         await ws.accept()

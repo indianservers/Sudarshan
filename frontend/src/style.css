@@ -834,3 +834,20 @@ summary svg {
 
 input[hidden]{display:none!important}
 
+
+aside nav {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #34517d transparent;
+  flex-shrink: 1;
+}
+aside nav button,
+aside nav small {
+  flex-shrink: 0;
+}
+aside .brand,
+aside .company,
+aside > button {
+  flex-shrink: 0;
+}

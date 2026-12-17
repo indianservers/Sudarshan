@@ -2,6 +2,7 @@ import os, tempfile, time
 from pathlib import Path
 from fastapi.testclient import TestClient
 
+os.environ["SUDARSHANA_MODE"] = "test"
 temp = tempfile.TemporaryDirectory()
 os.environ["SUD_DB"] = str(Path(temp.name) / "test.db")
 from .main import app, key, origin, allowed, engine, uid, insert, now

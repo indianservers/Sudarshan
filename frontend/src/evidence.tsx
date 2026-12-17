@@ -1,3 +1,4 @@
+import { production } from "./mode";
 import { useState } from "react";
 import {
   Bookmark,
@@ -100,7 +101,7 @@ async function readFile(file: File) {
   }
 }
 export default function Evidence() {
-  const { page, p, docs, bridge, store, remove, go } = useApp();
+  const { page, p, docs, bridge, store, remove, go, send } = useApp();
   const finding = page === 25,
     kind = finding ? "finding" : "evidence",
     rows = docs.filter((r: any) => r.kind === kind),
@@ -178,6 +179,12 @@ export default function Evidence() {
       folder: data.folder?.trim() || "Inbox",
       links: links.filter((id: string) => assets.some((a: any) => a.id === id)),
     };
+    if (
+      production &&
+      finding &&
+      (!safeText(data.rule).trim() || !payload.links.length)
+    )
+      return toast("Enter an assessment rule and link supporting evidence.");
     let raw = JSON.stringify(payload);
     if (sensitive.test(raw + " " + title))
       return toast("Remove sensitive fields before saving.");
@@ -303,15 +310,20 @@ export default function Evidence() {
               </button>
             ))}
           </div>
-          <p>Drag a record onto a folder to move it.</p>
+          <p>
+            Drag manual records onto folders. Chakra records open in the finding
+            workspace.
+          </p>
           {matches.map((r: any) => (
             <button
               key={r.id}
               className={"evrecord " + (r.id === draft.id ? "chosen" : "")}
-              draggable
+              draggable={!r.data.assessmentFinding}
               onDragStart={(e) => e.dataTransfer.setData("text/plain", r.id)}
               onClick={() =>
-                open({ ...r, data: { ...fresh().data, ...r.data } })
+                r.data.assessmentFinding
+                  ? send(46, { finding: r.data.assessmentFinding })
+                  : open({ ...r, data: { ...fresh().data, ...r.data } })
               }
             >
               {r.data.star ? <Bookmark /> : <FileText />}
@@ -330,7 +342,8 @@ export default function Evidence() {
         <section>
           <div className="bar">
             <h2>
-              {draft.id ? "Edit" : "New"} {kind}
+              {draft.id ? "Edit" : "New"} {kind}{" "}
+              <button onClick={() => go(45)}>Review findings</button>
             </h2>
             <div className="spacer" />
             <button
@@ -403,6 +416,7 @@ export default function Evidence() {
           {finding ? (
             <>
               <div className="evgrid">
+                {production && field("rule", "Assessment rule")}
                 {field("expected", "Expected behavior", undefined, true)}
                 {field("observed", "Observed behavior", undefined, true)}
                 {field("impact", "Impact", undefined, true)}

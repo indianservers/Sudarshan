@@ -1,3 +1,4 @@
+import { production } from "./mode";
 import React, { useState, useRef, useEffect } from "react";
 import { TabulatorFull as Table } from "tabulator-tables";
 import "tabulator-tables/dist/css/tabulator.min.css";
@@ -18,6 +19,7 @@ import {
   Save,
 } from "lucide-react";
 import { useApp, names, date, time, pref, toast } from "./core";
+import { ObservationTools } from "./ObservationTools";
 import { Lab } from "./manage";
 import { Tag } from "./dashboard";
 (self as any).MonacoEnvironment = { getWorker: () => new WorkerFactory() };
@@ -64,8 +66,10 @@ function Pane({ x, response }: any) {
   const [tab, set] = useState(response ? "Body" : "Headers");
   const headers = response
     ? "Content-Type: " + x.mime + "\nBody bytes: " + x.size
-    : "Host: " + x.host + "\nCookie: [omitted]\nAuthorization: [omitted]";
-  let body = response ? x.body : "No request body stored";
+    : "Host: " + x.host + "\nOther request headers unavailable";
+  let body = response
+    ? x.body || "Response body unavailable"
+    : "No request body stored";
   if (response && x.mime === "application/json" && body)
     try {
       body = JSON.stringify(JSON.parse(body), null, 2);
@@ -81,14 +85,16 @@ function Pane({ x, response }: any) {
         "\n\n" +
         body,
       Metadata: JSON.stringify({ ...x, body: undefined }, null, 2),
-      Timing: "Total elapsed: " + x.ms + " ms",
+      Timing:
+        x.ms <= 0 ? "Timing unavailable" : "Total elapsed: " + x.ms + " ms",
       Parameters: "Query values and cookies omitted by design.",
     } as any
   )[tab];
   return (
     <div className="pane">
       <h2>
-        {response ? "Response" : "Request"}
+        {response ? "Response" : "Request"}{" "}
+        {(tab === "Headers" || tab === "Message") && "· Reconstructed"}
         <button
           title="Copy displayed text"
           onClick={() =>
@@ -143,7 +149,9 @@ function Viewer({ x }: any) {
           {x.path}
         </code>
         <Tag v={x.status} />
-        {x.ms} ms · {x.size} B<div className="spacer" />
+        {x.ms > 0 ? x.ms + " ms" : "Timing unavailable"} ·{" "}
+        {x.size > 0 ? x.size + " B" : "Size unknown or empty"}
+        <div className="spacer" />
         <button
           title="Bookmark"
           onClick={() => {
@@ -180,7 +188,11 @@ function Viewer({ x }: any) {
               }
               first.current = null;
               const a = left;
-              send(19, { left: a.body, right: x.body, latency: x.ms - a.ms });
+              send(19, {
+                left: a.body,
+                right: x.body,
+                latency: x.ms > 0 && a.ms > 0 ? x.ms - a.ms : undefined,
+              });
               return;
             }
             send(n, {
@@ -196,11 +208,13 @@ function Viewer({ x }: any) {
           <option disabled value="">
             Send to…
           </option>
-          {[12, 18, 19, 24, 22, 15].map((n) => (
-            <option key={n} value={n}>
-              {n === 19 ? "Compare responses" : names[n]}
-            </option>
-          ))}
+          {(production ? [39, 18, 19, 24] : [39, 12, 18, 19, 24, 22, 15])
+            .filter((n) => x.body || ![18, 19].includes(n))
+            .map((n) => (
+              <option key={n} value={n}>
+                {n === 19 ? "Compare responses" : names[n]}
+              </option>
+            ))}
         </select>
         {page !== 6 && (
           <button onClick={() => go(6)}>
@@ -272,7 +286,15 @@ function Grid({ items, pick }: any) {
             let el = document.createElement("span"),
               v = cell.getValue();
             el.textContent =
-              i === 0 ? time(v) : i === 10 ? (v ? "★" : "") : String(v);
+              i === 5 && v <= 0
+                ? "—"
+                : i === 0
+                  ? time(v)
+                  : i === 10
+                    ? v
+                      ? "★"
+                      : ""
+                    : String(v);
             if (i === 1 || i === 4)
               el.className =
                 "tag t" + String(v)[0] + (v === "POST" ? " post" : "");
@@ -348,7 +370,8 @@ function Explorer() {
               {x.path}
             </code>
             <p>
-              {x.methods} · {x.n} requests · {x.latency} ms average
+              {x.methods} · {x.n} requests ·{" "}
+              {x.latency > 0 ? x.latency + " ms average" : "Timing unavailable"}
             </p>
             <p>
               First {date(x.first)} · Last {date(x.last)} UTC
@@ -432,7 +455,7 @@ export default function Traffic() {
       <div className="heading">
         <h1>{names[page]}</h1>
         <div className="spacer" />
-        {[3, 7].includes(page) && <Lab />}
+        {!production && [3, 7].includes(page) && <Lab />}
         {[3, 4, 7].includes(page) && (
           <button onClick={() => pause(!paused)}>
             {paused ? <Play /> : <Pause />}
@@ -440,6 +463,7 @@ export default function Traffic() {
           </button>
         )}
       </div>
+      {page === 3 && <ObservationTools projectId={p.id} />}
       {page === 5 ? (
         <Explorer />
       ) : page === 6 ? (

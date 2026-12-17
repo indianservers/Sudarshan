@@ -1,6 +1,8 @@
 # SUDARSHANA
 **Precision. Intelligence. Protection.**  
-Indian Servers Pvt. Ltd. · Phase 1 local development build
+Indian Servers Pvt. Ltd. · Local offline review preview
+
+**Production release blocked.** See [readiness and staging procedure](PRODUCTION_READINESS_REPORT.md), [52-screen audit](FUNCTIONALITY_MATRIX.md) and [Phase 3 report](PHASE_3_REPORT.md).
 
 [See 12 screens](docs/screens.md) · [Development checklist](docs/plan.md)
 
@@ -19,9 +21,20 @@ npm.cmd --prefix frontend run build
 
 On Linux use python3, .venv/bin/python and npm. On headless Linux set SUD_KEY to a private URL-safe random token of at least 32 bytes and open http://127.0.0.1:8765/#YOUR_TOKEN locally. Linux Docker Compose uses host networking to preserve loopback binding. Export SUD_KEY before running `docker compose up --build`. Linux and Docker remain untested.
 
-## Explore
+## Choose a workspace
+
+The launcher defaults to demo. Set SUDARSHANA_MODE before launch to select demo, test or production. Stop your existing instance before starting another on the same management port. Use a fresh browser profile when changing between lab and sensitive workflows.
+
+~~~powershell
+$env:SUDARSHANA_MODE = "production"
+.venv\Scripts\python -m backend.main
+~~~
+
+Production starts empty and supports offline records only. Create a project, approve the exact target scope, then use HTTP Inspector → Import HAR metadata. In Security Intelligence select New assessment → Stored HTTP traffic, preview and approve. Export the latest completed assessment from HTTP Inspector. Treat all exports as private. Each mode has a separate database. An existing unmarked database is accepted only as demo.
+
+## Explore demo mode
 1. Atlas Commerce contains fictional records. Select Projects → New project for an empty workspace. Synthetic data ages out of the dashboard window. History defaults to ten years.
-2. Choose Setup wizard → Set up local lab → Approve lab scope. Start lab and run products. Open HTTP Inspector. Run echo for a WebSocket exchange. The lab uses in-process ASGI requests. 127.0.0.1:8877 is its scope label. Run an independent copy with `python -m uvicorn lab:app --app-dir test-lab --host 127.0.0.1 --port 8877`. The dashboard observes only the in-process fixtures.
+2. Choose Setup wizard → Set up local lab → Approve lab scope. Start lab and run products. Open HTTP Inspector. Run echo for a WebSocket exchange. The lab uses in-process ASGI requests. 127.0.0.1:8877 is its scope label. Run an independent copy with `python -m uvicorn lab:app --app-dir test-lab --host 127.0.0.1 --port 8877`. The independent copy does not feed this workspace.
 3. Select a row for details or right-click to expand. Ctrl+F searches the focused editor. Ctrl+K searches screens or traffic. Right-click a tab’s close icon to pin.
 4. Stop lab disables fixtures. Project edits also stop observation. Settings controls retention. Project import sets rules to pending and excludes traffic. Exports can contain user notes. Keep secrets out of all free-text fields.
 
@@ -30,7 +43,11 @@ On Linux use python3, .venv/bin/python and npm. On headless Linux set SUD_KEY to
 flowchart LR
  UI[React workspace] -->|Bearer HTTP| API[FastAPI on loopback]
  API --> Scope[Project and scope checks]
- Scope --> Lab[Fixed ASGI lab]
+ Scope --> Lab[Demo and test fixtures]
+ Scope --> Import[Offline HAR metadata]
+ Import --> Store
+ Store --> Review[Assessment and evidence]
+ Review --> Report[JSON snapshot]
  Lab --> Store[SQLite via SQLAlchemy]
  API --> Store
  Store --> Query[Aggregates and pages]
@@ -38,7 +55,7 @@ flowchart LR
  API -->|Project WebSocket refresh| UI
 ~~~
 
-Single local operator. The startup token grants access to all projects. It is removed from the URL and stored in session storage. Protect the workstation and database. Alembic upgrades run at startup. SUD_DB overrides sudarshana.db. Stop the app before copying the database for backup.
+Single local operator. The startup token grants access to all projects. It is removed from the URL and stored in session storage. Protect the workstation and database. Alembic upgrades run at startup. SUD_DB overrides the mode-specific database path. Stop the app before copying the database for backup.
 
 ## API
 Use the loopback host and same origin with Authorization Bearer and the launch token. Send JSON for writes.
@@ -57,18 +74,5 @@ Use the loopback host and same origin with Authorization Bearer and the launch t
 The project read API and refresh event are provisional integration points for future modules.
 
 ## Verification
-Run with port 8765 free and Google Chrome installed.
 
-~~~powershell
-.venv\Scripts\python -m pytest -qs backend
-npm.cmd --prefix frontend test
-.venv\Scripts\python scripts/check.py
-~~~
-
-Windows checks passed for TypeScript and Vite, four pytest tests, one Vitest formatting test and a Playwright Chrome workflow across all screens. Checks include overview overflow at four widths, lab setup, reload, project creation and missing authorization. The expected denied request returns 403. A 100,000-row test with 1,000 paths returned page 1,000 and aggregates in about 0.68 seconds. This is one local measurement. Starlette warns about its HTTPX test client dependency.
-
-## Open Phase 1 items
-- Browser proxy, certificate lifecycle, independent inspection listener and external WebSocket observation are absent. No changes to system settings. Only fixed lab fixtures create new traffic. Message views reconstruct stored metadata and bodies, so they cannot reproduce exact wire transcripts.
-- Project configuration uses JSON alongside a compact traffic table. Full normalization, PostgreSQL, encryption at rest, multi-user access controls, complete auditing, security review and sustained load testing remain open.
-- Some advanced filters, grid column controls, traffic import, project form autosave, endpoint bookmarks, binary frames, decoding tools, accessibility checks and full end-to-end coverage remain open. Sorting applies to a page. Endpoint lists are returned together.
-- This build is for local development with fictional data. Do not expose it to the network or enter customer secrets.
+See [production readiness](PRODUCTION_READINESS_REPORT.md) for the current build, unit tests, isolated browser workflows, tested environments and known limitations. Keep the management interface on loopback. Do not store credentials or sensitive customer data in this preview.

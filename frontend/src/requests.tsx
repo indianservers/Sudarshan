@@ -800,6 +800,11 @@ export default function Requests() {
                   </label>
                   <p>OpenAPI, Postman, HAR, SDL or WSDL. Preview only.</p>
                   {ops.length > 0 && (
+                    <button onClick={() => send(40, { ops })}>
+                      Review paths
+                    </button>
+                  )}
+                  {ops.length > 0 && (
                     <button
                       onClick={() =>
                         store("definition", "API preview", { ops })
@@ -1101,6 +1106,9 @@ export default function Requests() {
                         </button>
                         <button onClick={() => send(18, { text: result.body })}>
                           Decode
+                        </button>
+                        <button onClick={() => send(39, { source: result.id })}>
+                          Passive review
                         </button>
                         <button onClick={() => send(24, { text: result.body })}>
                           Evidence

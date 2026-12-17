@@ -1,3 +1,4 @@
+import { production } from "./mode";
 import React, { lazy, Suspense, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Context, names, useApp, api, toast, date, download } from "./core";
@@ -11,6 +12,7 @@ import {
   Minimize2,
 } from "lucide-react";
 import "./bench.css";
+const Assessment = lazy(() => import("./assessment"));
 const Requests = lazy(() => import("./requests")),
   Utilities = lazy(() => import("./utilities")),
   Jobs = lazy(() => import("./jobs")),
@@ -86,16 +88,21 @@ export default function Workbench() {
             value={page}
             onChange={(e) => go(+e.target.value)}
           >
-            {names.slice(12).map((x, i) => (
-              <option value={12 + i} key={x}>
-                {x}
-              </option>
-            ))}
+            {names.slice(12).map(
+              (x, i) =>
+                !labOnly(12 + i) && (
+                  <option value={12 + i} key={x}>
+                    {x}
+                  </option>
+                ),
+            )}
           </select>
           <ShieldCheck />
-          Local lab only
+          {production
+            ? "Production · limited"
+            : mode.toUpperCase() + " · Lab enabled"}
           <div className="spacer" />
-          <button onClick={() => go(10)}>Lab setup</button>
+          {!production && <button onClick={() => go(10)}>Lab setup</button>}
           <button
             className="danger"
             onClick={async () => {
@@ -111,7 +118,9 @@ export default function Workbench() {
           </button>
         </div>
         <Suspense fallback="Loading tool…">
-          {utility ? (
+          {page >= 32 ? (
+            <Assessment />
+          ) : utility ? (
             <>
               <div className="heading">
                 <h1>{names[page]}</h1>
@@ -138,6 +147,7 @@ export default function Workbench() {
     </Context.Provider>
   );
 }
+import { mode, labOnly } from "./mode";
 function Logger() {
   const { operations, p, d, paused, pause, exportFile } = useApp(),
     [q, search] = useState(""),

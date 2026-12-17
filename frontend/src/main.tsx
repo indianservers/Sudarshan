@@ -1,3 +1,5 @@
+import { production } from "./mode";
+import { configure, mode, labOnly } from "./mode";
 import React, { useState as state, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -94,6 +96,7 @@ function App() {
     [pid, setPid] = pref("project", ""),
     [dark, toggle] = pref("dark", false),
     [mini, collapse] = pref("mini", false);
+  const [title, setTitle] = state("");
   const projects = useQuery({
     queryKey: ["projects"],
     queryFn: () => api("projects"),
@@ -125,7 +128,38 @@ function App() {
       ) : (
         <div className="splash">
           <Mark />
-          {projects.error?.message || "SUDARSHANA"}
+          {projects.data?.length === 0 ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const next = await api("projects", {
+                  name: title.trim(),
+                  environment: production ? "Staging" : "Local",
+                  rules: [],
+                });
+                setPid(next);
+                await projects.refetch();
+              }}
+            >
+              <h2>{mode.toUpperCase()} · Create first project</h2>
+              <input
+                required
+                maxLength={80}
+                aria-label="Project name"
+                placeholder="Project name"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              <button
+                className="primary"
+                disabled={!title.trim() || projects.isFetching}
+              >
+                Create project
+              </button>
+            </form>
+          ) : (
+            projects.error?.message || "SUDARSHANA"
+          )}
         </div>
       )}
     </div>
@@ -278,6 +312,7 @@ function Workspace(props: any) {
           </div>
           <nav>
             {names.slice(0, 10).map((name, i) => {
+              if (labOnly(i)) return null;
               let Icon = icons[i];
               return (
                 <React.Fragment key={name}>
@@ -343,7 +378,13 @@ function Workspace(props: any) {
             </button>
             <button onClick={() => go(10)}>
               <em className={d?.running ? "live" : ""} />
-              {d?.running ? "Lab active" : "Local mode"}
+              <strong>
+                {mode === "demo"
+                  ? "DEMO · Synthetic"
+                  : mode === "test"
+                    ? "TEST · Controlled"
+                    : "PRODUCTION · Limited"}
+              </strong>
             </button>
             <i />
             <button title="Switch theme" onClick={() => toggle(!dark)}>
@@ -410,7 +451,11 @@ function Workspace(props: any) {
               result.error?.message || "Loading workspace…"
             ) : (
               <Suspense fallback="Loading inspector…">
-                {page >= 12 ? (
+                {labOnly(page) ? (
+                  <section>
+                    <h2>Lab-only feature</h2>Unavailable in production.
+                  </section>
+                ) : page >= 12 ? (
                   <Workbench key={page + ":" + String(bridge.stamp || 0)} />
                 ) : page === 0 ? (
                   <Dashboard />
@@ -439,7 +484,7 @@ function Workspace(props: any) {
             {d?.memory} MB <i />
             {p.name}
             <i />
-            v0.2.0 preview
+            v0.3.0 preview
           </footer>
         </main>
       </div>
@@ -457,6 +502,7 @@ function Workspace(props: any) {
             />
             {names.map(
               (n, i) =>
+                !labOnly(i) &&
                 n.toLowerCase().includes(term.toLowerCase()) && (
                   <button key={i} onClick={() => go(i)}>
                     {n}
@@ -473,8 +519,21 @@ function Workspace(props: any) {
     </Context.Provider>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={new QueryClient()}>
-    <App />
-  </QueryClientProvider>,
-);
+const root = createRoot(document.getElementById("root")!);
+api("bootstrap")
+  .then(({ mode }) => {
+    configure(mode);
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <App />
+      </QueryClientProvider>,
+    );
+  })
+  .catch(() =>
+    root.render(
+      <p>
+        Unable to verify the application mode. Reopen the workspace from the
+        current launcher.
+      </p>,
+    ),
+  );

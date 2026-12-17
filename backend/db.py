@@ -2,7 +2,18 @@ import os, time, json, random, math
 from uuid import uuid4
 from sqlalchemy import create_engine, event
 
-engine = create_engine("sqlite:///" + os.getenv("SUD_DB", "sudarshana.db"))
+MODE = os.getenv("SUDARSHANA_MODE", "demo")
+if MODE not in ("demo", "test", "production"):
+    raise RuntimeError("Invalid SUDARSHANA_MODE")
+default_db = "sudarshana.db" if MODE == "demo" else f"sudarshana.{MODE}.db"
+engine = create_engine("sqlite:///" + os.getenv("SUD_DB", default_db))
+
+
+def require_lab():
+    if MODE == "production":
+        from fastapi import HTTPException
+
+        raise HTTPException(403, "Lab features are disabled in production.")
 
 
 @event.listens_for(engine, "connect")
@@ -69,13 +80,32 @@ def init():
         from alembic import command
         from alembic.config import Config
 
+        # Bind before running migrations. Unmarked legacy stores contain lab data.
+        c.exec_driver_sql("BEGIN IMMEDIATE")
+        tables = {
+            row[0]
+            for row in c.exec_driver_sql(
+                "select name from sqlite_master where type='table'"
+            )
+        }
+        if "store_mode" in tables:
+            if c.exec_driver_sql("select mode from store_mode").scalar_one() != MODE:
+                raise RuntimeError("Database mode mismatch")
+        else:
+            if tables and MODE != "demo":
+                raise RuntimeError("Unmarked database requires demo mode")
+            c.exec_driver_sql("create table store_mode(mode text not null)")
+            c.exec_driver_sql("insert into store_mode values(?)", (MODE,))
         config = Config()
         config.set_main_option(
             "script_location", str(Path(__file__).parent / "migrations")
         )
         config.attributes["connection"] = c
         command.upgrade(config, "head")
-        if c.exec_driver_sql("select count(*) from projects").scalar():
+        if (
+            MODE == "production"
+            or c.exec_driver_sql("select count(*) from projects").scalar()
+        ):
             return
         p = uid()
         hosts = [

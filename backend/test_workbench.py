@@ -9,7 +9,11 @@ import sys
 def test_workbench(tmp_path):
     subprocess.run(
         [sys.executable, "-m", "backend.test_workbench"],
-        env={**os.environ, "SUD_DB": str(tmp_path / "workbench.db")},
+        env={
+            **os.environ,
+            "SUDARSHANA_MODE": "test",
+            "SUD_DB": str(tmp_path / "workbench.db"),
+        },
         timeout=30,
         check=True,
     )

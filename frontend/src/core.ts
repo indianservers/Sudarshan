@@ -29,7 +29,7 @@ export async function api(
   if (!r.ok) {
     let msg =
       r.status === 403
-        ? "Check the approved lab scope and start observation."
+        ? "Access denied. Check authorization, scope and application mode."
         : r.status === 401
           ? "Open the workspace from the local launcher."
           : r.status === 409
@@ -100,6 +100,26 @@ export const names = [
   "Unified Logger",
   "HTTPS Lab",
   "Traffic Analyzer",
+  "Security Intelligence",
+  "New Assessment",
+  "Assessment Profiles",
+  "Drishti Discovery",
+  "Website Map",
+  "Endpoint Coverage",
+  "Assessment Monitor",
+  "Passive Intelligence",
+  "API Security",
+  "JavaScript Analyzer",
+  "TLS Inspector",
+  "Dependency Intelligence",
+  "Rule Studio",
+  "Vulnerability Center",
+  "Finding Workspace",
+  "Coverage Map",
+  "Remediation Center",
+  "Compare Assessments",
+  "Assessment History",
+  "Assessment Summary",
 ];
 export const initial = {
   q: "",

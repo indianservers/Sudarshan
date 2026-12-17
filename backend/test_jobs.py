@@ -6,7 +6,11 @@ import os, subprocess, sys, time
 def test_phase_two_jobs(tmp_path):
     subprocess.run(
         [sys.executable, "-m", "backend.test_jobs"],
-        env={**os.environ, "SUD_DB": str(tmp_path / "jobs.db")},
+        env={
+            **os.environ,
+            "SUDARSHANA_MODE": "test",
+            "SUD_DB": str(tmp_path / "jobs.db"),
+        },
         check=True,
         timeout=25,
     )

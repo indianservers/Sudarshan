@@ -52,8 +52,8 @@ export default function Analyzer() {
             path: x.path,
             method: x.method,
             status: x.status,
-            ms: x.ms,
-            bytes: x.size,
+            ms: x.ms > 0 ? x.ms : -1,
+            bytes: x.size > 0 ? x.size : -1,
             mime: x.mime,
             protocol: x.scheme,
             notes: [

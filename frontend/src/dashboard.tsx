@@ -169,8 +169,8 @@ export default function Dashboard() {
               {label}
             </div>
             <strong>
-              {fmt(n)}
-              {key === "latency" && <small> ms</small>}
+              {key === "latency" && n <= 0 ? "—" : fmt(n)}
+              {key === "latency" && n > 0 && <small> ms</small>}
             </strong>
             <div className="spark">
               <Chart
@@ -339,7 +339,7 @@ export default function Dashboard() {
                   <td>
                     <Tag v={x.status} />
                   </td>
-                  <td>{x.ms} ms</td>
+                  <td>{x.ms > 0 ? x.ms + " ms" : "—"}</td>
                 </tr>
               ))}
             </tbody>

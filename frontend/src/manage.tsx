@@ -1,3 +1,4 @@
+import { production } from "./mode";
 import React, { useState } from "react";
 import {
   FolderKanban,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import { useApp, names, api, pref, date, toast } from "./core";
 import { Mark } from "./main";
-const blank = {
+const labBlank = {
   host: "127.0.0.1",
   scheme: "http",
   port: 8877,
@@ -74,6 +75,9 @@ export default function Manage() {
     exportFile,
     act,
   } = useApp();
+  const blank = production
+    ? { ...labBlank, host: "", port: 443, scheme: "https", state: "Pending" }
+    : labBlank;
   const [q, search] = useState(""),
     [draft, edit] = useState<any>(p),
     [step, next] = useState(0),
@@ -145,7 +149,12 @@ export default function Manage() {
               className="primary"
               onClick={() => {
                 if (page === 11) go(1);
-                else edit({ name: "", rules: [], environment: "Local" });
+                else
+                  edit({
+                    name: "",
+                    rules: [],
+                    environment: production ? "Staging" : "Local",
+                  });
               }}
             >
               <Plus />
@@ -154,7 +163,24 @@ export default function Manage() {
           </>
         )}
       </div>
-      {page === 10 && (
+      {page === 10 && production && (
+        <section className="wizard">
+          <Mark />
+          <h1>Production · limited capabilities</h1>
+          <p>
+            Create a project, record approved origins, then open HTTP Inspector
+            to add authorized observations. Assessments review stored data.
+            Browser proxying, active replay, WebSocket capture and lab workflows
+            are unavailable.
+          </p>
+          <button onClick={() => go(1)}>Projects</button>
+          <button onClick={() => go(2)}>Target scope</button>
+          <button className="primary" onClick={() => go(3)}>
+            HTTP Inspector
+          </button>
+        </section>
+      )}
+      {page === 10 && !production && (
         <section className="wizard">
           <Mark />
           <h1>
@@ -301,7 +327,9 @@ export default function Manage() {
                 />{" "}
                 Archived
               </label>
-              <p>Saving project changes stops lab observation.</p>
+              {!production && (
+                <p>Saving project changes stops lab observation.</p>
+              )}
               <button className="primary">Save project</button>
             </form>
             {draft.id && (
@@ -355,12 +383,12 @@ export default function Manage() {
             <h2>
               Authorized targets
               <button onClick={() => go(10)}>
-                Lab setup <ArrowRight />
+                Setup <ArrowRight />
               </button>
             </h2>
             <p>
-              Only the bundled lab can run. Other rules document authorization.
-              Saving a rule stops observation.
+              Record authorization before reviewing observations. Scope alone
+              does not initiate connections.
             </p>
             <table>
               <thead>
@@ -572,10 +600,10 @@ export default function Manage() {
           </section>
           <section>
             <h2>Local inspection</h2>
-            <p>Management service · 127.0.0.1:8765</p>
+            <p>Management service · {location.host}</p>
             <p>
-              Only synthetic lab responses are stored. Cookies, authorization
-              values and query strings are omitted. Retention runs hourly.
+              Review records before export. Store only authorized, non-sensitive
+              observations.
             </p>
             <label>
               Keep records{" "}
@@ -608,7 +636,7 @@ export default function Manage() {
             <button onClick={() => go(2)}>Manage scope</button>
           </section>
           <section>
-            <h2>About SUDARSHANA</h2>Indian Servers Pvt. Ltd. · v0.2.0
+            <h2>About SUDARSHANA</h2>Indian Servers Pvt. Ltd. · v0.3.0
             <p>FastAPI · SQLite · React · Monaco · ECharts</p>
             <p>
               Ctrl K opens search. Drag tabs to reorder. Right-click a tab’s
@@ -617,7 +645,7 @@ export default function Manage() {
           </section>
           <section>
             <h2>Planned modules</h2>
-            <p>Security Scanner, AI Assistant, Reports and Extensions.</p>
+            <p>AI Assistant, Reports and Extensions.</p>
           </section>
         </div>
       )}

@@ -1,0 +1,82 @@
+// Isolated contract test using local management and a fabricated HAR in a disposable DB.
+const { chromium, expect } = require("@playwright/test");
+(async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  const page = await b.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("dialog", (d) => d.accept());
+  page.setDefaultTimeout(6000);
+  const open = (name) =>
+    page.locator("aside").getByTitle(name, { exact: true }).click();
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  try {
+    await page.goto("http://127.0.0.1:8765/#" + process.env.SUD_KEY);
+    await page.getByLabel("Project name").fill("Contract validation");
+    await click("Create project");
+    await page.waitForSelector(".stats");
+    await expect(page.locator("body")).toContainText("PRODUCTION");
+    await open("Target Scope");
+    await page.getByLabel("host", { exact: true }).fill("qa.example.org");
+    await page.locator("form select").last().selectOption("Approved");
+    await click("Save rule");
+    await expect(page.locator("article table")).toContainText("qa.example.org");
+    await open("HTTP Inspector");
+    const entry = {
+      startedDateTime: new Date().toISOString(),
+      time: 99,
+      request: {
+        method: "GET",
+        url: "https://qa.example.org/status?ignored=secret",
+      },
+      response: {
+        status: 200,
+        headers: [
+          { name: "Content-Type", value: "text/html" },
+          { name: "Set-Cookie", value: "id=secret; HttpOnly" },
+        ],
+        content: { mimeType: "text/html", size: 212 },
+      },
+    };
+    const request = page.waitForRequest((r) =>
+      r.url().endsWith("/observations"),
+    );
+    await page
+      .locator("#har-source")
+      .setInputFiles({
+        name: "metadata.har",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ log: { entries: [entry] } })),
+      });
+    expect((await request).postData()).not.toContain("secret");
+    await expect(page.locator(".toast")).toContainText("imported");
+    await open("Security Intelligence");
+    await click("New assessment");
+    await expect(
+      page.getByLabel("Assessment source").locator("option"),
+    ).toHaveCount(1);
+    await click("Preview plan");
+    await page.getByLabel(/I approve/).check();
+    await click("Start assessment");
+    await expect(page.locator("article")).toContainText("Completed");
+    await open("HTTP Inspector");
+    const download = page.waitForEvent("download");
+    await click("Latest assessment report");
+    const report = JSON.parse(
+      require("fs").readFileSync(await (await download).path(), "utf8"),
+    ).report;
+    expect(report.records[0].path).toBe("/status");
+    expect(report.counts.Observed).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+    console.log("Production-mode contract passed with isolated fixture input");
+  } catch (e) {
+    console.log((await page.locator("body").innerText()).slice(-650), errors);
+    throw e;
+  } finally {
+    await b.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

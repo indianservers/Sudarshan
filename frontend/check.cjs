@@ -60,7 +60,7 @@ await shot("overview");
     await expect(p.locator('.stats strong').first()).toHaveText('0')
     await p.locator('aside').getByText('HTTP Inspector',{exact:true}).click()
     await click('Start lab')
-    await expect(p.locator('.toast')).toContainText('approved lab scope')
+    await expect(p.locator('.toast')).toContainText('Check authorization, scope')
 console.log("All screens and lab passed");
   } finally {
     await b.close();

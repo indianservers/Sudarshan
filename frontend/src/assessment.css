@@ -1,0 +1,80 @@
+.cx-nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+}
+.cx-nav > div {
+  display: flex;
+  flex-wrap: wrap;
+  border-right: 1px solid var(--line);
+  padding-right: 4px;
+}
+.cx-nav button {
+  font-size: 12px;
+  min-height: 29px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+}
+.cx-nav button.chosen {
+  background: var(--card) !important;
+  box-shadow: inset 0 -2px var(--blue);
+  border-radius: 4px;
+}
+.cx-layout {
+  display: grid;
+  grid-template-columns: minmax(205px, 23%) minmax(0, 1fr);
+  gap: 16px;
+}
+.cx-cats,
+.cx-metrics {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.cx-cats details,
+.cx-metrics > div,
+.cx-preview {
+  background: var(--hover);
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.cx-cats label {
+  display: block;
+  font-size: 12px;
+}
+.cx-preview,
+.cx-metrics {
+  margin-top: 14px;
+}
+.cx-list {
+  max-height: 150px;
+  overflow: auto;
+  margin: 10px 0;
+}
+.cx-list div {
+  padding: 4px;
+}
+.cx-metrics strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 22px;
+}
+.cx-rule {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cx-form label {
+  display: grid;
+  gap: 5px;
+  text-transform: capitalize;
+  margin-bottom: 10px;
+}
+.cx-form input[type="checkbox"] {
+  justify-self: start;
+}
+.cx-rule a {
+  color: var(--blue);
+}

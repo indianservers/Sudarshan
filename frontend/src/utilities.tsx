@@ -1,3 +1,4 @@
+import { production } from "./mode";
 import React, { useState as state, useRef, useMemo } from "react";
 import { Copy, Download, ArrowRight, Play, Star } from "lucide-react";
 import { stats, transform, compare, checked, steps, tools } from "./toolLogic";
@@ -549,18 +550,20 @@ function Tokens() {
       <section>
         <div className="bar">
           {load(set)}
-          <button
-            onClick={() => {
-              set(
-                Array.from({ length: 100 }, () => crypto.randomUUID()).join(
-                  "\n",
-                ),
-              );
-              hide(false);
-            }}
-          >
-            Synthetic UUIDs
-          </button>
+          {!production && (
+            <button
+              onClick={() => {
+                set(
+                  Array.from({ length: 100 }, () => crypto.randomUUID()).join(
+                    "\n",
+                  ),
+                );
+                hide(false);
+              }}
+            >
+              Synthetic UUIDs
+            </button>
+          )}
           <button onClick={() => hide(!hidden)}>
             {hidden ? "Reveal" : "Mask"}
           </button>

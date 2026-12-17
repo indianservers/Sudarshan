@@ -1,0 +1,174 @@
+.intel {
+  --gap: 15px;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+.intel .heading,
+.intel h2 {
+  margin: 0;
+}
+.intel section {
+  padding: 18px;
+  display: grid;
+  gap: 13px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.intel p {
+  margin: 0;
+  font-size: 12px;
+}
+.intel .ix-grid,
+.intel .ix-kpis {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.intel .ix-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 10px;
+}
+.ix-kpis section {
+  padding: 14px;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+}
+.ix-kpis strong {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  color: var(--fg);
+}
+.ix-extra {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: var(--text);
+  font-size: 12px;
+}
+.ix-extra b {
+  color: var(--fg);
+}
+.ix-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 550;
+  font-size: 12px;
+}
+.ix-label i {
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+}
+.intel td,
+.intel th {
+  padding: 10px;
+  font-size: 12px;
+}
+.intel .ix-table {
+  overflow: auto;
+  max-height: 50vh;
+}
+.ix-table thead {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  z-index: 1;
+}
+.intel button.ix-link {
+  padding: 0;
+  min-height: 24px;
+  background: none;
+  border: 0;
+  color: var(--blue);
+  font-size: 12px;
+  white-space: normal;
+  text-align: left;
+}
+.intel .ix-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 40%) 30px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+.ix-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ix-row div {
+  border-radius: 5px;
+  background: var(--line);
+  height: 8px;
+}
+.ix-row i {
+  display: block;
+  height: 100%;
+  background: #4377ee;
+  border-radius: 5px;
+}
+.intel .ix-detail {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 2fr) minmax(245px, 1fr);
+}
+.intel .ix-detail section {
+  overflow-wrap: anywhere;
+}
+.intel .ix-map {
+  background: radial-gradient(ellipse, #142b4c, #0a1427);
+  color: #e6f2ff;
+  overflow: hidden;
+}
+.intel .ix-map p {
+  color: #abc1e1;
+}
+.intel .ix-matrix td {
+  padding: 2px;
+  border: none;
+}
+.intel .ix-matrix button {
+  border-radius: 4px;
+  width: 100%;
+  border: none;
+  justify-content: center;
+  font-size: 11px;
+  padding: 4px;
+  min-height: 39px;
+}
+.intel .ix-matrix th {
+  white-space: normal;
+}
+.intel details {
+  font-size: 12px;
+  color: var(--text);
+}
+.intel details summary {
+  padding: 8px 0;
+  color: var(--fg);
+}
+.intel .ix-scroll {
+  max-height: 46vh;
+  overflow: auto;
+}
+.intel select {
+  max-width: 220px;
+}
+.intel .ix-empty {
+  text-align: center;
+  padding: 45px;
+  justify-items: center;
+}
+@media (max-width: 1200px) {
+  .intel .ix-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .intel .ix-detail {
+    grid-template-columns: 1fr;
+  }
+}
