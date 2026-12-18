@@ -177,6 +177,7 @@ function Workspace({ id, page }: { id: string; page: number }) {
             <div className="exrow">
               <input
                 placeholder="Search extensions"
+                aria-label="Search extensions"
                 value={q}
                 onChange={(e) => set(e.target.value)}
               />
@@ -344,6 +345,7 @@ function Workspace({ id, page }: { id: string; page: number }) {
               ))}
             </select>
             <input
+              aria-label="Source location"
               placeholder="owner/repo/file.ts:42"
               value={q}
               onChange={(e) => set(e.target.value)}
@@ -364,7 +366,9 @@ function Workspace({ id, page }: { id: string; page: number }) {
               <p>No scoped built-in findings available.</p>
             )}
             <button
-              disabled={!finding || !q || pending}
+              disabled={
+                !finding || !/^[\p{L}\p{N}_./:-]{1,160}$/u.test(q) || pending
+              }
               onClick={() =>
                 act("Draft", {
                   name: system,

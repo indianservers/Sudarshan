@@ -56,6 +56,7 @@ import Dashboard from "./dashboard";
 import Manage from "./manage";
 import { WorkbenchNav } from "./benchNav";
 const Assistant = lazy(() => import("./Astra"));
+const DailyTools = lazy(() => import("./DailyTools"));
 const Workbench = lazy(() => import("./bench"));
 const Intercept = lazy(() => import("./Intercept10"));
 const Traffic = lazy(() => import("./traffic"));
@@ -185,6 +186,7 @@ function Workspace(props: any) {
     [paused, pause] = state(false),
     [online, connect] = state(false);
   const [assistant, ask] = state(false);
+  const [daily, setDaily] = state(false);
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if (e.altKey && e.key.toLowerCase() === "a") {
@@ -487,6 +489,8 @@ function Workspace(props: any) {
               </strong>
             </button>
             <i />
+            <button onClick={() => setDaily(true)}>Daily tools</button>
+
             <button
               title="Divya Astra · Alt+A"
               onClick={() => ask(!assistant)}
@@ -508,6 +512,7 @@ function Workspace(props: any) {
               IS
             </button>
           </header>
+          {daily && <Suspense fallback="Loading…"><DailyTools close={() => setDaily(false)} /></Suspense>}
           {tabs.length > 1 && (
             <div className="tabs">
               {tabs.map((n: number) => (

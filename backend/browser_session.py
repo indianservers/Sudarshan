@@ -8,6 +8,7 @@ from cryptography import x509
 import os
 from urllib.parse import urlsplit
 from .post_summary import save_summary
+from .browser_diagnostics import save_diagnostics, save_performance
 import re
 import secrets
 import subprocess
@@ -25,6 +26,23 @@ from contextlib import ExitStack
 class Launch(BaseModel):
     host: str
     certificate: str = ""
+    performance: bool = False
+    path: str = "/"
+    demo: bool = False
+
+
+def performance_allowed(cfg, origin, path):
+    if not re.fullmatch(
+        r"https?://[a-z0-9.-]+(?::[1-9][0-9]{0,4})?", origin
+    ) or not re.fullmatch(r"/[a-zA-Z0-9_./-]{0,239}", path):
+        return False
+    u = urlsplit(origin)
+    try:
+        if u.port in (8765, 8766, 8767):
+            return False
+    except ValueError:
+        return False
+    return permitted(cfg, dict(scheme=u.scheme, host=u.netloc, path=path))
 
 
 def validate_ca(host, pem):
@@ -73,7 +91,7 @@ def install(app, project, changed, key):
             return False
         u = urlsplit(host)
         try:
-            if u.port in (8765, 8766) or (u.port and u.port > 65535):
+            if u.port in (8765, 8766, 8767) or (u.port and u.port > 65535):
                 return False
         except ValueError:
             return False
@@ -81,7 +99,7 @@ def install(app, project, changed, key):
             cfg, dict(scheme=u.scheme, host=u.netloc, path=path)
         )
 
-    def collect(p, host, proc, resources):
+    def collect(p, host, proc, resources, performance_path):
         try:
             for line in proc.stdout:
                 event = json.loads(line)
@@ -90,6 +108,26 @@ def install(app, project, changed, key):
                         break
                     if "state" in event:
                         sessions[p]["state"] = event["state"]
+                        continue
+                    if performance_path:
+                        path = event["path"]
+                        if path != performance_path and not path.startswith(
+                            performance_path.rstrip("/") + "/"
+                        ):
+                            continue
+                        with engine.begin() as c:
+                            cfg = project(c, p)
+                            if not performance_allowed(
+                                cfg, host, path
+                            ) or not performance_allowed(cfg, host, performance_path):
+                                continue
+                            if not save_performance(
+                                c, p, host + performance_path, event.get("timings")
+                            ):
+                                continue
+                        sessions[p]["count"] += 1
+                        sessions[p]["state"] = "recording"
+                        changed(p)
                         continue
                     with engine.begin() as c:
                         if not allowed(project(c, p), host, event["path"]):
@@ -117,6 +155,10 @@ def install(app, project, changed, key):
                             "insert into traffic values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                             item,
                         )
+                        save_diagnostics(
+                            c, item, event.get("diagnostics"), event.get("timings"),
+                            event.get("scriptControls"),
+                        )
                         if event["method"] == "POST":
                             save_summary(c, item[0], event.get("numericId"))
                     sessions[p]["count"] += 1
@@ -142,6 +184,7 @@ def install(app, project, changed, key):
                 count=record.get("count", 0),
                 active=bool(record.get("process")),
                 host=record.get("host", ""),
+                performance=record.get("performance", False),
             )
 
     @app.post("/api/{p}/browser")
@@ -150,13 +193,23 @@ def install(app, project, changed, key):
         host = data.host.lower()
         with lock:
             with engine.connect() as c:
-                if not allowed(project(c, p), host, "/"):
+                cfg = project(c, p)
+                if data.performance:
+                    if (
+                        data.certificate
+                        or data.demo
+                        or not performance_allowed(cfg, host, data.path)
+                    ):
+                        raise HTTPException(403)
+                elif data.path != "/" or not allowed(cfg, host, "/"):
                     raise HTTPException(403)
             if any(x["process"] for x in sessions.values()):
                 raise HTTPException(409)
             helper = (
                 Path(__file__).resolve().parents[1] / "frontend" / "browser-session.cjs"
             )
+            if data.performance:
+                helper = helper.with_name("page-performance.cjs")
             env = {
                 k: v
                 for k, v in os.environ.items()
@@ -165,8 +218,21 @@ def install(app, project, changed, key):
             with ExitStack() as resources:
                 certificate = data.certificate
                 u = urlsplit(host)
-                if not certificate and u.scheme == "https" and MODE != "production":
-                    if u.port == 8880:
+                if data.demo and (
+                    data.performance
+                    or certificate
+                    or u.scheme != "https"
+                    or u.port != 8880
+                    or MODE == "production"
+                ):
+                    raise HTTPException(422)
+                if (
+                    not data.performance
+                    and not certificate
+                    and u.scheme == "https"
+                    and MODE != "production"
+                ):
+                    if data.demo:
                         with engine.connect() as c:
                             cfg = project(c, p)
                             if not all(
@@ -191,7 +257,11 @@ def install(app, project, changed, key):
                         LOCAL_BROWSER_PYTHON=sys.executable,
                     )
                 proc = subprocess.Popen(
-                    ["node", str(helper), host],
+                    [
+                        "node",
+                        str(helper),
+                        host + data.path if data.performance else host,
+                    ],
                     stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     env=env,
@@ -199,9 +269,17 @@ def install(app, project, changed, key):
                     encoding="utf8",
                 )
                 cleanup = resources.pop_all()
-            sessions[p] = dict(process=proc, state="starting", host=host, count=0)
+            sessions[p] = dict(
+                process=proc,
+                state="starting",
+                host=host,
+                count=0,
+                performance=data.performance,
+            )
             threading.Thread(
-                target=collect, args=(p, host, proc, cleanup), daemon=True
+                target=collect,
+                args=(p, host, proc, cleanup, data.path if data.performance else None),
+                daemon=True,
             ).start()
         return True
 

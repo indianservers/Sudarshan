@@ -1,5 +1,6 @@
 import os, time, json, random, math
 from uuid import uuid4
+from .privacy import redact
 from sqlalchemy import create_engine, event
 
 MODE = os.getenv("SUDARSHANA_MODE", "demo")
@@ -48,7 +49,7 @@ def rows(c, s, *a):
 
 
 def audit(c, p, msg):
-    c.exec_driver_sql("insert into audit values(?,?,?,?)", (uid(), p, now(), msg))
+    c.exec_driver_sql("insert into audit values(?,?,?,?)", (uid(), p, now(), redact(msg)))
 
 
 def insert(

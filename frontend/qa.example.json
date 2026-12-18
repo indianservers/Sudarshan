@@ -1,0 +1,10 @@
+{
+  "name":"local-demo",
+  "origin":"http://127.0.0.1:4178",
+  "pages":[{"name":"Greeting","path":"/","steps":[
+    {"action":"fill","selector":"#name","value":"Sam"},
+    {"action":"click","selector":"button"},
+    {"action":"text","selector":"output","value":"Hello Sam"}
+  ]}],
+  "contracts":[{"name":"Health","path":"/health","schema":{"type":"object","required":["ok"],"properties":{"ok":{"type":"boolean"}}}}]
+}

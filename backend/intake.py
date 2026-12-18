@@ -10,6 +10,37 @@ from .assessment import permitted, require, dump, digest
 from .chakra import analyze, RULES
 
 
+def xss_controls(headers):
+    policy = headers.get("content-security-policy", "").strip()
+    notes = []
+    if not policy:
+        notes.append("Enforced CSP header absent")
+    elif "," in policy:
+        notes.append("Multiple CSP policies require manual review")
+    else:
+        directives = {}
+        for part in policy.lower().split(";"):
+            tokens = part.split()
+            if tokens:
+                directives.setdefault(tokens[0], set(tokens[1:]))
+        scripts = directives.get("script-src", directives.get("default-src"))
+        if scripts is None:
+            notes.append("No script-src or default-src")
+        sources = set().union(
+            scripts or (), directives.get("script-src-elem", ()),
+            directives.get("script-src-attr", ()),
+        )
+        if "'unsafe-inline'" in sources:
+            notes.append("Review unsafe-inline keyword")
+        if "'unsafe-eval'" in (scripts or ()):
+            notes.append("Review unsafe-eval keyword")
+        if sources & {"*", "https:", "http:", "data:"}:
+            notes.append("Review broad script sources")
+    if headers.get("x-content-type-options", "").strip().lower() != "nosniff":
+        notes.append("nosniff absent")
+    return notes
+
+
 class Observation(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     host: str = Field(pattern=r"^[a-zA-Z0-9.-]+(:[1-9][0-9]{0,4})?$", max_length=260)
@@ -126,6 +157,10 @@ def prepare(cfg, item):
         protocol=item.protocol,
         requestHeaders=safe_headers(item.requestHeaders),
         responseHeaders=safe_headers(item.headers),
+        **({"xssControls": xss_controls(headers)}
+           if item.mime in ("text/html", "application/xhtml+xml")
+           and item.method != "HEAD" and item.status >= 200
+           and item.status not in (204, 205) and not 300 <= item.status < 400 else {}),
         checks=checks,
         versions={rule["id"]: rule["version"] for rule in RULES},
     )

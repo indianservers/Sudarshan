@@ -7,20 +7,25 @@ export default function BrowserControl() {
   const [host, setHost] = useState("");
   const [ca, setCA] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [labTarget, setLabTarget] = useState("");
   const hosts = Array.from(
     new Set<string>(
-      p.rules
-        .filter(
-          (r: any) =>
-            ["http", "https"].includes(r.scheme) &&
-            ["127.0.0.1", "localhost"].includes(r.host.toLowerCase()) &&
-            r.port !== Number(location.port) &&
-            r.path === "/" &&
-            r.state === "Approved",
+      p.rules.flatMap((r: any) => {
+        if (
+          !["http", "https"].includes(r.scheme) ||
+          r.state !== "Approved" ||
+          [8765, 8766, 8767, Number(location.port)].includes(Number(r.port))
         )
-        .map(
-          (r: any) => new URL(r.scheme + "://" + r.host + ":" + r.port).origin,
-        ),
+          return [];
+        try {
+          const u = new URL(r.scheme + "://" + r.host + ":" + r.port);
+          if (u.hostname !== r.host.toLowerCase()) return [];
+          const local = ["127.0.0.1", "localhost"].includes(u.hostname);
+          return [local && r.path === "/" ? u.origin : u.origin + r.path];
+        } catch {
+          return [];
+        }
+      }),
     ),
   );
   const endpoint = p.id + "/browser";
@@ -31,10 +36,13 @@ export default function BrowserControl() {
     refetchInterval: (q) => (q.state.data?.active ? 1500 : false),
   });
   const target = hosts.includes(host) ? host : hosts[0];
-  const demo =
+  const performance = !!target && new URL(target).origin !== target;
+  const canDemo =
+    !performance &&
     !production &&
     target?.startsWith("https://") &&
     new URL(target).port === "8880";
+  const demo = !!canDemo && labTarget === target;
   async function toggle() {
     if (!data?.active && !target) {
       go(2);
@@ -45,7 +53,7 @@ export default function BrowserControl() {
       if (data?.active) await api(endpoint, undefined, "DELETE");
       else {
         let certificate = "";
-        if (!demo && ca && target.startsWith("https://")) {
+        if (!performance && !demo && ca && target.startsWith("https://")) {
           if (ca.size > 16384) {
             toast("Choose a PEM CA under 16 KB.");
             return;
@@ -60,7 +68,15 @@ export default function BrowserControl() {
             return;
           }
         }
-        await api(endpoint, { host: target, certificate });
+        const url = new URL(target);
+        await api(endpoint, {
+          host: url.origin,
+          path: url.pathname,
+          performance,
+          demo,
+          certificate,
+        });
+        setLabTarget("");
         setCA(null);
       }
       await refetch();
@@ -74,7 +90,8 @@ export default function BrowserControl() {
     <div className="bar">
       {data?.active ? (
         <small>
-          {data.host} · {data.state} · {data.count} requests
+          {data.host} · {data.state} · {data.count}{" "}
+          {data.performance ? "page loads" : "requests"}
         </small>
       ) : (
         <>
@@ -84,6 +101,7 @@ export default function BrowserControl() {
               value={target}
               onChange={(e) => {
                 setCA(null);
+                setLabTarget("");
                 setHost(e.target.value);
               }}
             >
@@ -92,12 +110,31 @@ export default function BrowserControl() {
               ))}
             </select>
           )}
+          {performance && (
+            <small>
+              Page timings only · Open the link in the new browser window.
+              Reports appear in Website history.
+            </small>
+          )}
+          {canDemo && (
+            <label>
+              <input
+                type="checkbox"
+                checked={demo}
+                onChange={(e) => {
+                  setLabTarget(e.target.checked ? target : "");
+                  setCA(null);
+                }}
+              />
+              Use bundled HTTPS lab
+            </label>
+          )}
           {demo && (
             <small title="Temporary certificate and Firefox profile. Sends two sample POST requests.">
               HTTPS lab · Automatic certificate
             </small>
           )}
-          {!demo && target?.startsWith("https://") && (
+          {!performance && !demo && target?.startsWith("https://") && (
             <label title="Optional PEM CA with critical name constraints for this loopback host. Temporary Firefox profile only.">
               {ca ? "Firefox · " + ca.name : "Local CA (optional)"}
               <input
@@ -121,16 +158,25 @@ export default function BrowserControl() {
       )}
       <button
         className="primary"
-        title="Isolated browser · Local navigation, AJAX and POST metadata. No bodies or cookies stored."
+        title={
+          performance
+            ? "Temporary browser for approved page load timings"
+            : "Local browser diagnostics. No response bodies or cookie values stored."
+        }
         disabled={!data || busy}
         onClick={toggle}
       >
         {data?.active
           ? "Close Browser"
           : target
-            ? "Open Browser"
+            ? performance
+              ? "Open performance browser"
+              : "Open Browser"
             : "Set local scope"}
       </button>
+      {data?.count > 0 && (
+        <button onClick={() => go(80)}>Website history</button>
+      )}
     </div>
   );
 }

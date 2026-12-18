@@ -175,7 +175,7 @@ if __name__ == "__main__":
         command.upgrade(cfg, "head")
         assert (
             c.exec_driver_sql("select version_num from alembic_version").scalar()
-            == "v14"
+            == "v16"
         )
         assert rows(c, "select id from projects where id=?", p)
         assert not rows(c, "pragma foreign_key_check")

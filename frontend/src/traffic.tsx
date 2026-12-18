@@ -69,7 +69,10 @@ function Editor({ text, lang }: any) {
   return <div className="editor" ref={ref} />;
 }
 function Pane({ x, response }: any) {
-  const [tab, set] = useState(response ? "Body" : "Headers");
+  const [choice, set] = useState<string | null>(null);
+  const tab = choice ?? (x.scheme === "https" && !x.body
+    ? "Message"
+    : response ? "Body" : "Headers");
   const pairs = response ? x.responseHeaders : x.requestHeaders;
   const headers = pairs?.length
     ? pairs.map(([name, value]: string[]) => name + ": " + value).join("\n")
@@ -86,12 +89,22 @@ function Pane({ x, response }: any) {
     {
       Headers: headers,
       Body: body,
-      Message:
-        (response ? "HTTP " + x.status : x.method + " " + x.path) +
-        "\n" +
-        headers +
-        "\n\n" +
+      Message: [
+        response
+          ? `${x.protocol || "HTTP"} ${x.status}`
+          : `${x.method} ${x.scheme}://${x.host}${x.path}`,
+        `Source: ${x.source || "Unknown"}`,
+        ...(response ? [
+          `MIME: ${x.mime || "Unknown"}`,
+          `Elapsed: ${x.ms > 0 ? x.ms + " ms" : "Unavailable"}`,
+          `Size: ${x.size > 0 ? x.size + " B" : "Unknown or empty"}`,
+        ] : []),
+        "",
+        "Retained headers",
+        headers,
+        "",
         body,
+      ].join("\n"),
       Metadata: JSON.stringify({ ...x, body: undefined }, null, 2),
       Timing:
         x.ms <= 0 ? "Timing unavailable" : "Total elapsed: " + x.ms + " ms",

@@ -1,3 +1,4 @@
+import { XssPanel } from "./XssPanel";
 import React, { useRef, useEffect, useState } from "react";
 import * as ec from "echarts";
 import {
@@ -192,6 +193,7 @@ export default function Dashboard() {
           </section>
         ))}
       </div>
+      <XssPanel key={p.id} project={p.id} history={d.xssHistory || []} limited={d.xssLimited} />
       <div className="split">
         <section>
           <h2>
@@ -414,3 +416,4 @@ export default function Dashboard() {
     </>
   );
 }
+

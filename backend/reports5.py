@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from .db import engine, rows, audit, uid, now, MODE
 from .astra import snapshot, rules, clean
 from .assessment import require, dump
+from .privacy import redact
 
 kinds = [
     "Executive assessment",
@@ -94,7 +95,7 @@ class Gate(Version):
 
 
 def sanitized(v):
-    return clean(re.sub(r"[\x00-\x08\x0b-\x1f]", " ", v))
+    return clean(redact(re.sub(r"[\x00-\x08\x0b-\x1f]", " ", v)))
 
 
 def load(c, p, table):
@@ -334,6 +335,8 @@ def render(fmt, r, fs):
 
 
 def install(app, project, changed):
+    from . import policy_reviews
+    policy_reviews.install(app, project, changed)
     base = "/api/{p}/reports5"
 
     @app.get(base)

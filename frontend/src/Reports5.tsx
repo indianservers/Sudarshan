@@ -1,3 +1,5 @@
+import PolicyReviews from "./PolicyReviews";
+import AssessmentImport from "./AssessmentImportPanel";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, names, toast, useApp } from "./core";
@@ -18,6 +20,10 @@ export default function Reports5() {
   return (
     <div className="rp5">
       <h1>{names[page]}</h1>
+      {page === 80 && (
+        <PolicyReviews key={path + "/policy"} path={path + "/policy"} />
+      )}
+      {page === 80 && <AssessmentImport key={path} />}
       {q.data ? (
         <Workspace
           key={path + page}
@@ -95,21 +101,41 @@ function Workspace({
     [filter, find] = useState(""),
     [status, select] = useState("");
   const { updated, ...body } = d;
+  const [attempt, retry] = useState(0);
+  const [exportMessage, showExport] = useState("");
   useEffect(() => {
-    if (page === 81)
-      api(path + "/preview", body)
-        .then(view)
-        .catch(() => view(false));
-  }, [d]);
+    if (page !== 81) return;
+    let active = true;
+    view(undefined);
+    showExport("");
+    api(path + "/preview", body)
+      .then((result) => {
+        if (active) view(result);
+      })
+      .catch(() => {
+        if (active) view(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [d, attempt, page, path]);
   function update(k: string, v: any) {
     set({ ...d, [k]: v });
   }
   function field(k: string, label: string, options?: string[]) {
+    const required =
+      page === 89 &&
+      (["edition", "ref", "title"].includes(k) ||
+        (k === "expiry" && !!d.exception.trim()));
     return (
       <label>
         {label}
         {options ? (
-          <select value={d[k]} onChange={(e) => update(k, e.target.value)}>
+          <select
+            aria-label={label}
+            value={d[k]}
+            onChange={(e) => update(k, e.target.value)}
+          >
             {options.map((v) => (
               <option key={v}>{v}</option>
             ))}
@@ -122,6 +148,7 @@ function Workspace({
           />
         ) : (
           <input
+            required={required}
             type={
               k === "expiry" ? "date" : k === "coverage" ? "number" : "text"
             }
@@ -131,7 +158,9 @@ function Workspace({
             onChange={(e) =>
               update(
                 k,
-                k === "coverage" ? e.target.valueAsNumber : e.target.value,
+                k === "coverage" && e.target.value !== ""
+                  ? e.target.valueAsNumber
+                  : e.target.value,
               )
             }
           />
@@ -168,6 +197,7 @@ function Workspace({
   }
   async function output() {
     wait(true);
+    showExport("Preparing " + fmt.toUpperCase() + " report…");
     try {
       const r = await fetch("/api/" + path + "/export/" + fmt, {
         method: "POST",
@@ -178,17 +208,33 @@ function Workspace({
         body: JSON.stringify(body),
       });
       if (!r.ok) throw Error();
+      const blob = await r.blob();
+      if (!blob.size) throw Error();
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(await r.blob());
+      link.href = URL.createObjectURL(blob);
       link.download = "assessment." + fmt;
       link.click();
+      showExport(
+        "Download requested · " +
+          link.download +
+          " · " +
+          Math.ceil(blob.size / 1024) +
+          " KB",
+      );
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     } catch {
-      toast("Export failed. Check permissions, selection and report sections.");
+      showExport(
+        "Export failed. Check permissions and report sections, then retry.",
+      );
     } finally {
       wait(false);
     }
   }
+  const invalidCoverage =
+    page === 86 &&
+    (!Number.isInteger(d.coverage) || d.coverage < 0 || d.coverage > 100);
+  const missingFindings =
+    page === 81 && fmt === "sarif" && !d.sections.includes("Findings");
   if (page === 86)
     return (
       <div className="rpGrid">
@@ -198,9 +244,12 @@ function Workspace({
           {tick("high", "Block confirmed high findings")}
           {tick("controls", "Require resolution of mandatory controls")}
           {field("coverage", "Minimum coverage (%)")}
+          {invalidCoverage && (
+            <p role="status">Enter a whole percentage from 0 to 100.</p>
+          )}
           <button
             className="primary"
-            disabled={busy}
+            disabled={busy || invalidCoverage}
             onClick={() => save("gate", 86)}
           >
             Save gate
@@ -227,7 +276,17 @@ function Workspace({
         </article>
       </div>
     );
-  if (page === 89)
+  if (page === 89) {
+    const missing = [
+      !d.edition.trim() && "edition",
+      !d.ref.trim() && "control ID",
+      !d.title.trim() && "control title",
+      d.state === "Passed" &&
+        !d.evidence &&
+        !d.notes.trim() &&
+        "review notes or evidence",
+      d.exception.trim() && !d.expiry && "exception expiry",
+    ].filter(Boolean);
     return (
       <div className="rpGrid">
         <article>
@@ -266,8 +325,13 @@ function Workspace({
           {field("notes", "Review notes (required to pass without evidence)")}
           {field("exception", "Exception rationale")}
           {field("expiry", "Exception expiry")}
+          <p role="status">
+            {missing.length
+              ? "Required before saving — " + missing.join(", ")
+              : "Ready to save"}
+          </p>
           <button
-            disabled={busy}
+            disabled={busy || !!missing.length}
             className="primary"
             onClick={() => save("control", 88)}
           >
@@ -277,6 +341,7 @@ function Workspace({
         </article>
       </div>
     );
+  }
   if (page === 88) {
     const open = (id = "") => {
       sessionStorage[path + "control"] = id;
@@ -371,8 +436,12 @@ function Workspace({
           <button onClick={() => go(80)}>Edit design</button>
           <select
             aria-label="Export format"
+            disabled={busy}
             value={fmt}
-            onChange={(e) => format(e.target.value)}
+            onChange={(e) => {
+              format(e.target.value);
+              showExport("");
+            }}
           >
             {a.formats.map((f) => (
               <option key={f} value={f}>
@@ -381,14 +450,19 @@ function Workspace({
             ))}
           </select>
           <button
-            disabled={busy || !preview}
+            disabled={busy || !preview || missingFindings}
             className="primary"
             onClick={output}
           >
             Export report
           </button>
         </div>
-        <p>Exports use current evidence. SARIF includes findings only.</p>
+        <p role="status">
+          {missingFindings
+            ? "Include the Findings section in Edit design to export SARIF."
+            : exportMessage ||
+              "Exports use current evidence. SARIF includes findings only."}
+        </p>
         {preview ? (
           <article className="rpPaper">
             <small>
@@ -407,7 +481,10 @@ function Workspace({
             <small>{preview.footer}</small>
           </article>
         ) : preview === false ? (
-          "Review your selection in the designer."
+          <div role="alert" className="rpBar">
+            Preview unavailable. Retry or review your selection in the designer.
+            <button onClick={() => retry((n) => n + 1)}>Retry preview</button>
+          </div>
         ) : (
           "Preparing preview…"
         )}
@@ -445,12 +522,15 @@ function Workspace({
         <button onClick={() => set(fresh)}>New design</button>
         <button
           className="primary"
-          disabled={busy}
+          disabled={busy || !d.title.trim() || !d.sections.length}
           onClick={() => save("report", 81)}
         >
           Save &amp; preview
         </button>
       </div>
+      {(!d.title.trim() || !d.sections.length) && (
+        <p role="status">Enter a title and select at least one section.</p>
+      )}
       <div className="rpGrid">
         <article>
           <h2>Report narrative</h2>

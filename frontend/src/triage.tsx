@@ -1,5 +1,6 @@
+import { reviewPage } from "./reviewPage";
 import { activity, reviewBatch } from "./issueLogic8";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Download,
   Save,
@@ -10,6 +11,14 @@ import {
 } from "lucide-react";
 import { useApp, api, date, download, names, toast, pref } from "./core";
 import "./triage.css";
+import { redactExport } from "./privacy";
+import {
+  deadline,
+  localDay,
+  matchesQueue,
+  queues,
+  summaryCsv,
+} from "./remediation";
 
 const levels = ["Critical", "High", "Medium", "Low", "Informational"];
 const colors = ["#d43b61", "#fb7659", "#e9a02a", "#0ab995", "#5581ee"];
@@ -312,8 +321,8 @@ function ActivityPanel({ rows, open }: any) {
     <details>
       <summary>Finding activity · {items.length} events</summary>
       <p>
-        Retained history for filtered findings. Export includes decision
-        reasons. Keep the file private.
+        The export includes decision reasons. Automatic redaction can miss
+        sensitive details. Review the file before sharing.
       </p>
       <div className="bar">
         <select
@@ -333,7 +342,21 @@ function ActivityPanel({ rows, open }: any) {
         </select>
         <button
           disabled={!items.length}
-          onClick={() => download("finding-activity.json", items)}
+          onClick={() =>
+            download(
+              "finding-activity.json",
+              items.map((item) =>
+                Object.fromEntries(
+                  Object.entries(item).map(([key, value]) => [
+                    key,
+                    key !== "id" && typeof value === "string"
+                      ? redactExport(value)
+                      : value,
+                  ]),
+                ),
+              ),
+            )
+          }
         >
           Export activity
         </button>
@@ -373,7 +396,22 @@ export default function Triage() {
     findings.find((f: any) => f.id === (page === 46 ? bridge?.finding : id)) ||
     (page === 46 && !bridge?.finding ? findings[0] : null);
   const rem = page === 48;
-  const rows = findings
+  const [today, setToday] = useState(() => localDay());
+  useEffect(() => {
+    if (!rem) return;
+    const refresh = () => setToday(localDay());
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [rem]);
+  const rank = (level: string) =>
+    levels.includes(level) ? levels.indexOf(level) : levels.length;
+  const query = filter.q.toLowerCase();
+  const filtered = useMemo(() => findings
     .filter(
       (a: any) =>
         !a.mergedInto &&
@@ -382,7 +420,7 @@ export default function Triage() {
         (!filter.severity || a.severity === filter.severity) &&
         (!filter.confidence || a.confidence === filter.confidence) &&
         (!filter.owner || a.reviewer === filter.owner) &&
-        [
+        (!query || [
           a.id,
           a.endpoint,
           a.method,
@@ -396,14 +434,23 @@ export default function Triage() {
         ]
           .join(" ")
           .toLowerCase()
-          .includes(filter.q.toLowerCase()),
+          .includes(query)),
     )
     .sort(
       (a: any, b: any) =>
-        levels.indexOf(a.severity) - levels.indexOf(b.severity) ||
+        rank(a.severity) - rank(b.severity) ||
         (a.due || "9999").localeCompare(b.due || "9999"),
-    );
-  const seen = rows.filter((a: any) => selected.includes(a.id));
+    ), [findings, filter, rem, query]);
+  const rows =
+    rem && filter.queue
+      ? filtered.filter((row: any) => matchesQueue(row, filter.queue, today))
+      : filtered;
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
+  const seen = rows.filter((a: any) => selectedIds.has(a.id));
+  const [number, jump] = useState(1);
+  const [size, resize] = useState(100);
+  useEffect(() => jump(1), [filter, size, p.id, page]);
+  const slice = reviewPage<any>(rows, number, size);
   const close = () => (page === 46 ? go(45) : open(""));
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -455,19 +502,34 @@ export default function Triage() {
   }
   async function bulk() {
     setPending(true);
+    const completed = new Set<string>();
     try {
-      for (const a of seen)
+      for (const a of seen) {
+        const tags = (a.tags || "").split(",").map((s: string) => s.trim());
+        if (tags.includes(tag.trim())) {
+          completed.add(a.id);
+          continue;
+        }
         await review(a.id, {
           ...initial(a),
           reason: "Bulk tag update",
           tags: [a.tags, tag.trim()].filter(Boolean).join(", "),
         });
-      S([]);
+        completed.add(a.id);
+      }
       put("");
+      report("Tag applied to " + completed.size + " selected records");
       toast("Tags updated");
     } catch {
-      toast("Update interrupted. Review tags before retrying.");
+      report(
+        completed.size +
+          " of " +
+          seen.length +
+          " records have the tag. Check remaining selections before retrying.",
+      );
+      toast("Tag update interrupted");
     } finally {
+      S((old) => old.filter((key) => !completed.has(key)));
       setPending(false);
     }
   }
@@ -557,10 +619,56 @@ export default function Triage() {
           </div>
           <section>
             {rem && (
-              <p>
-                Open observations ordered by severity, then due date. Select a
-                record to review guidance and request a retest.
-              </p>
+              <>
+                <div className="bar">
+                  <strong>Remediation deadlines</strong>
+                  <span>Local date · {today}</span>
+                  <div className="spacer" />
+                  <button
+                    onClick={() =>
+                      download(
+                        "remediation-" + today + ".csv",
+                        summaryCsv(rows, today),
+                      )
+                    }
+                  >
+                    <Download /> Export summary CSV
+                  </button>
+                </div>
+                <div
+                  className="deadline-queues"
+                  role="group"
+                  aria-label="Remediation filters"
+                >
+                  {queues.map((queue) => (
+                    <button
+                      key={queue}
+                      aria-pressed={filter.queue === queue}
+                      className={filter.queue === queue ? "chosen" : ""}
+                      onClick={() =>
+                        F({
+                          ...filter,
+                          queue: filter.queue === queue ? "" : queue,
+                        })
+                      }
+                    >
+                      {queue}
+                      <strong>
+                        {
+                          filtered.filter((row: any) =>
+                            matchesQueue(row, queue, today),
+                          ).length
+                        }
+                      </strong>
+                    </button>
+                  ))}
+                </div>
+                <p aria-live="polite">
+                  Showing {rows.length} of {filtered.length} open records.
+                  Select a filter again to clear it. The CSV summarizes visible
+                  records only. Unassigned and retest counts can overlap.
+                </p>
+              </>
             )}
             <div className="bar">
               <input
@@ -690,6 +798,17 @@ export default function Triage() {
                 </button>
               </div>
             )}
+            <nav aria-label="Review pages" style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+              <label>Rows per page <select value={size} onChange={e => resize(Number(e.target.value))}>
+                {[50,100,250].map(n => <option key={n}>{n}</option>)}
+              </select></label>
+              <button disabled={slice.current === 1} onClick={() => jump(1)}>First</button>
+              <button disabled={slice.current === 1} onClick={() => jump(slice.current - 1)}>Previous</button>
+              <span role="status">{rows.length ? slice.start + 1 : 0}–{slice.start + slice.items.length} of {rows.length}</span>
+              <button disabled={slice.current === slice.pages} onClick={() => jump(slice.current + 1)}>Next</button>
+              <button disabled={slice.current === slice.pages} onClick={() => jump(slice.pages)}>Last</button>
+              <span>Header checkbox selects all {rows.length} filtered records across pages.</span>
+            </nav>
             <div className="tri-grid">
               <table>
                 <thead>
@@ -697,7 +816,7 @@ export default function Triage() {
                     <th>
                       <input
                         type="checkbox"
-                        aria-label="Select visible records"
+                        aria-label="Select all filtered records across pages"
                         checked={!!rows.length && rows.length === seen.length}
                         onChange={(e) =>
                           S(e.target.checked ? rows.map((a: any) => a.id) : [])
@@ -710,13 +829,13 @@ export default function Triage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((a: any) => (
+                  {slice.items.map((a: any) => (
                     <tr key={a.id} onClick={() => open(a.id)}>
                       <td onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           aria-label={"Select " + a.id}
-                          checked={selected.includes(a.id)}
+                          checked={selectedIds.has(a.id)}
                           onChange={(e) =>
                             S(
                               e.target.checked
@@ -744,7 +863,17 @@ export default function Triage() {
                         a.method + " " + a.host + a.path,
                         a.status,
                         a.reviewer || "Unassigned",
-                        a.due || "—",
+                        rem ? (
+                          <span
+                            className="tri-deadline"
+                            data-state={deadline(a.due, today)}
+                          >
+                            {a.due && <time dateTime={a.due}>{a.due}</time>}
+                            {deadline(a.due, today)}
+                          </span>
+                        ) : (
+                          a.due || "—"
+                        ),
                         a.count,
                         date(a.first),
                         date(a.last),

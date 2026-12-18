@@ -128,14 +128,21 @@ function HostPanel({ page }: { page: number }) {
           >
             Create encrypted backup
           </button>
-          {!d.archives.length && <p>No encrypted archives in this mode.</p>}
+          <p role="status">
+            {!d.backupReady
+              ? "Backup key unavailable. Configure SUD_BACKUP_KEY and restart the service to enable backups."
+              : !d.archives.length
+                ? "No encrypted archives in this mode. Create an encrypted backup to get started."
+                : d.archives.length + " encrypted archives available."}
+          </p>
           {d.archives.map((x: any) => (
             <div className="row5" key={x.name}>
-              <span>
+              <span id={"archive-" + x.name}>
                 {date(x.time)} UTC · {Math.ceil(x.size / 1024)} KiB ·{" "}
                 {x.name.slice(0, 8)}
               </span>
               <button
+                aria-describedby={"archive-" + x.name}
                 disabled={busy || !d.backupReady}
                 onClick={() =>
                   run("backup", { action: "preview", name: x.name })
@@ -255,7 +262,13 @@ function HostPanel({ page }: { page: number }) {
           >
             <label>
               Signed JSON{" "}
-              <input disabled={busy} required type="file" name="manifest" accept=".json" />
+              <input
+                disabled={busy}
+                required
+                type="file"
+                name="manifest"
+                accept=".json"
+              />
             </label>
             {kind === "update" && (
               <label>

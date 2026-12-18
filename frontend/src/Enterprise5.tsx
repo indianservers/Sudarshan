@@ -11,6 +11,7 @@ import {
 import { useApp, Context, names, api, notice, toast, download } from "./core";
 import { configure, mode } from "./mode";
 import "./enterprise5.css";
+import { localDay } from "./remediation";
 const Reports = lazy(() => import("./Reports5")),
   Ops = lazy(() => import("./Ops5")),
   Release = lazy(() => import("./Release5"));
@@ -173,9 +174,12 @@ export default function Enterprise() {
   );
 }
 function Desk() {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
   const { p, page, member, go } = useApp(),
     client = useQueryClient();
   const [filter, set] = useState(""),
+    [taskState, setTaskState] = useState("Open"),
     [q, search] = useState(""),
     [offset, skip] = useState(0),
     [selected, pick] = useState(""),
@@ -235,7 +239,10 @@ function Desk() {
       const el = e.currentTarget;
       const values = Object.fromEntries(new FormData(el));
       if (!values.due) delete values.due;
-      if (await save(path, { ...values, ...extra })) el.reset();
+      if (await save(path, { ...values, ...extra })) {
+        el.reset();
+        setTaskState("Open");
+      }
     };
   }
   const fields = (labels: string[]) =>
@@ -423,13 +430,19 @@ function Desk() {
           <div className="bar">
             <input
               placeholder="Filter rule or severity"
+              aria-label="Filter rule or severity"
+              maxLength={100}
               value={q}
               onChange={(e) => {
                 search(e.target.value);
                 skip(0);
               }}
             />
-            {c.total} findings
+            <span role="status">
+              {c.total
+                ? `${offset + 1}–${offset + items.length} of ${c.total} findings`
+                : "0 findings"}
+            </span>
             <button disabled={!offset} onClick={() => skip(offset - 50)}>
               Previous
             </button>
@@ -452,6 +465,7 @@ function Desk() {
                         <button
                           key={x.id}
                           onClick={() => {
+                            setTaskState("Open");
                             pick(x.id);
                           }}
                         >
@@ -479,7 +493,10 @@ function Desk() {
                   className="eChoice"
                   aria-pressed={x.id === item.id}
                   key={x.id}
-                  onClick={() => pick(x.id)}
+                  onClick={() => {
+                    setTaskState("Open");
+                    pick(x.id);
+                  }}
                 >
                   {x.title}
                   <small>
@@ -513,7 +530,10 @@ function Desk() {
                       <select
                         name="action"
                         value={filter || "comment"}
-                        onChange={(e) => set(e.target.value)}
+                        onChange={(e) => {
+                          setTaskState("Open");
+                          set(e.target.value);
+                        }}
                       >
                         {allowed.map((x: string) => (
                           <option key={x}>{x}</option>
@@ -535,7 +555,11 @@ function Desk() {
                     {filter === "review" && (
                       <label>
                         Task status
-                        <select name="state">
+                        <select
+                          name="state"
+                          value={taskState}
+                          onChange={(e) => setTaskState(e.target.value)}
+                        >
                           {[
                             "Open",
                             "In progress",
@@ -550,9 +574,21 @@ function Desk() {
                     )}
                     {["assign", "review"].includes(filter) && (
                       <label>
-                        Due date (required for risk acceptance)
+                        Due date{" "}
+                        {filter === "assign"
+                          ? "(required)"
+                          : taskState === "Risk accepted"
+                            ? "(future date required)"
+                            : "(optional)"}
                         <input
-                          required={filter === "assign"}
+                          required={
+                            filter === "assign" || taskState === "Risk accepted"
+                          }
+                          min={
+                            filter === "review" && taskState === "Risk accepted"
+                              ? localDay(tomorrow)
+                              : undefined
+                          }
                           type="date"
                           name="due"
                         />

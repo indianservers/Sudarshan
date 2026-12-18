@@ -93,6 +93,10 @@ def snapshot(c, p, cfg):
             d.get("assessmentFinding") != x["id"]
             or d.get("mergedInto")
             or d.get("rule") not in rules
+            or not all(isinstance(d.get(k), str) and d[k] for k in
+                       ("host", "path", "endpoint", "status", "severity"))
+            or not isinstance(d.get("links"), list)
+            or not d["links"]
         ):
             continue
         if permitted(

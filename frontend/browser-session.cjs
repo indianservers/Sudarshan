@@ -1,3 +1,5 @@
+const { measure } = require("./page-performance.cjs");
+const { summarize, scriptControls } = require("./browser-diagnostics.cjs");
 const { chromium } = require("playwright");
 const site = new URL(process.argv[2]);
 if (
@@ -149,8 +151,15 @@ process.stdin.on("end", stop).on("data", stop).resume();
         .split(";")[0]
         .trim()
         .toLowerCase();
+      const headers = await res.headersArray().catch(() => null);
+      const diagnostics = headers ? summarize(headers) : null;
+      const timings = await measure(req, res);
       if (!stopped)
         send({
+          timings,
+          diagnostics,
+          scriptControls: nav && headers && ["text/html", "application/xhtml+xml"].includes(type)
+            ? scriptControls(headers) : undefined,
           kind: ajax ? "Browser AJAX" : nav ? "Browser" : "Browser POST",
           numericId: req.method() === "POST" ? numericId(req) : undefined,
           path: url.pathname,

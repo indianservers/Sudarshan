@@ -292,6 +292,7 @@ function Workspace() {
             <>
               <div className="bar">
                 <input
+                  aria-label="Search notifications"
                   placeholder="Search latest 100 events"
                   value={filter}
                   onChange={(e) => search(e.target.value)}
@@ -306,9 +307,33 @@ function Workspace() {
                 </label>
                 {act("Test", "", "Test notification")}
               </div>
-              {!events.length && <p>No matching notifications.</p>}
+              <p role="status">
+                {!d.events.length
+                  ? "No notifications yet. Use Test notification to check delivery."
+                  : !events.length
+                    ? "No matching notifications."
+                    : events.length +
+                      " of " +
+                      d.events.length +
+                      " notifications shown"}
+              </p>
+              {(filter || unread) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    search("");
+                    only(false);
+                  }}
+                >
+                  Clear notification filters
+                </button>
+              )}
               {events.map((e: any) => (
-                <article key={e.id} className="bar">
+                <article
+                  key={e.id}
+                  className="bar"
+                  aria-label={"Notification from " + date(e.t) + " UTC"}
+                >
                   <span>{date(e.t)} UTC</span>
                   <strong>{e.msg}</strong>
                   {e.seen ? "Read" : act("Read", e.id, "Mark read")}

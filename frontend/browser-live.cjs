@@ -124,6 +124,7 @@ const { chromium, expect } = require("@playwright/test");
       });
     }
     if (automatic) {
+      await page.getByLabel("Use bundled HTTPS lab").check();
       await expect(page.getByText(/Automatic certificate/)).toBeVisible();
       await expect(page.getByLabel("Local HTTPS CA")).toHaveCount(0);
     }

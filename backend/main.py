@@ -21,8 +21,8 @@ init()
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 key = os.getenv("SUD_KEY") or secrets.token_urlsafe(32)
 https = os.getenv("SUD_HTTPS") == "1"
-port = 8766 if https else 8765
-origin = "https://127.0.0.1:8766" if https else "http://127.0.0.1:8765"
+port = (8767 if os.getenv("SUD_ISOLATED_FIREFOX") == "1" else 8766) if https else 8765
+origin = f"{'https' if https else 'http'}://127.0.0.1:{port}"
 versions = {}
 running = set()
 
@@ -60,7 +60,7 @@ async def protect(req: Request, next):
     )
     if https:
         res.headers["Content-Security-Policy"] = res.headers["Content-Security-Policy"].replace(
-            "ws://127.0.0.1:8765", "wss://127.0.0.1:8766"
+            "ws://127.0.0.1:8765", f"wss://127.0.0.1:{port}"
         )
     res.headers["Cache-Control"] = "no-store"
     return res
@@ -280,10 +280,25 @@ def data(
                     if meta.get("source") == "Operator-imported HAR"
                     else "Unverified" if MODE == "production" else "Lab / synthetic"
                 )
-                for field in ("requestHeaders", "responseHeaders", "protocol"):
+                for field in ("requestHeaders", "responseHeaders", "protocol", "xssControls"):
                     if field in meta:
                         item[field] = meta[field]
+        html_history = get(
+            "scheme,host,path,t,direction,case when direction='Browser' then "
+            "(select json_extract(data,'$.xssControls') from policy_reviews r "
+            "where r.id='browser-'||traffic.id and r.p=traffic.p) else "
+            "(select json_extract(data,'$.xssControls') from observation_metadata m "
+            "where m.id=traffic.id) end controls",
+            "order by t desc,rowid desc limit 1001",
+            " and sid='' and direction not in ('Browser AJAX','Browser POST')"
+            " and mime in ('text/html','application/xhtml+xml')"
+            " and method!='HEAD' and status>=200 and status not in (204,205)"
+            " and status not between 300 and 399",
+        ) if not ws else []
         return dict(
+            xssHistory=[dict(row, controls=json.loads(row["controls"]) if row["controls"] else None)
+                        for row in html_history[:1000]],
+            xssLimited=len(html_history) > 1000,
             retention=retention,
             items=items,
             total=get("count(*) n")[0]["n"],
@@ -513,7 +528,8 @@ for module in (
     search8,
 ):
     module.install(app, project, changed)
-from . import browser_session
+from . import browser_session, daily
+app.include_router(daily.router)
 browser_session.install(app, project, changed, key)
 app.mount("/", StaticFiles(directory="frontend/dist", html=True, check_dir=False))
 if __name__ == "__main__":

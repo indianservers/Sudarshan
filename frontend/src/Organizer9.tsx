@@ -58,7 +58,37 @@ const late = (x: Card, today: string) =>
 const key = (id: string) => "review9:" + mode + ":" + id;
 function read(id: string): Card[] {
   const data = JSON.parse(localStorage.getItem(key(id)) || "[]");
-  if (!Array.isArray(data)) throw Error();
+  if (
+    !Array.isArray(data) ||
+    data.some(
+      (x) =>
+        !x ||
+        [
+          "id",
+          "host",
+          "path",
+          "method",
+          "collection",
+          "priority",
+          "owner",
+          "due",
+        ].some((k) => typeof x[k] !== "string") ||
+        !Number.isFinite(x.t) ||
+        Math.abs(x.t) > 8640000000000 ||
+        !Number.isFinite(x.status) ||
+        !Array.isArray(x.tags) ||
+        x.tags.some((t: unknown) => typeof t !== "string") ||
+        !Array.isArray(x.journal) ||
+        x.journal.some(
+          (j: any) =>
+            !j ||
+            typeof j.text !== "string" ||
+            !Number.isFinite(j.t) ||
+            Math.abs(j.t) > 8640000000000,
+        ),
+    )
+  )
+    throw Error("Unreadable review cards");
   return data;
 }
 function save(id: string, rows: Card[]) {
@@ -96,7 +126,14 @@ export default function Organizer9() {
   return <Board key={p.id} id={p.id} history={() => go(4)} />;
 }
 function Board({ id, history }: { id: string; history: () => void }) {
-  const [rows, set] = useState<Card[]>(() => read(id)),
+  function load() {
+    try {
+      return read(id);
+    } catch {
+      return null;
+    }
+  }
+  const [stored, set] = useState<Card[] | null>(load),
     [chosen, pick] = useState(""),
     [category, choose] = useState("Open"),
     [folder, filter] = useState(""),
@@ -104,11 +141,23 @@ function Board({ id, history }: { id: string; history: () => void }) {
     [q, find] = useState("");
   useEffect(() => {
     function changed(e: StorageEvent) {
-      if (e.key === key(id) || !e.key) set(read(id));
+      if (e.key === key(id) || !e.key) set(load());
     }
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
   }, [id]);
+  if (!stored)
+    return (
+      <section className="org9">
+        <h1>Review Organizer</h1>
+        <p role="alert">
+          Unable to read the saved review cards in this browser. The saved data
+          is unchanged.
+        </p>
+        <button onClick={() => set(load())}>Retry loading cards</button>
+      </section>
+    );
+  const rows = stored;
   const today = new Date().toISOString().slice(0, 10);
   const visible = rows
     .filter(
@@ -180,6 +229,7 @@ function Board({ id, history }: { id: string; history: () => void }) {
           <input
             type="search"
             placeholder="Host, path, owner or journal"
+            aria-label="Search review cards"
             value={q}
             onChange={(e) => find(e.target.value)}
           />
@@ -304,7 +354,11 @@ function Board({ id, history }: { id: string; history: () => void }) {
               </datalist>
               <label>
                 Priority
-                <select aria-label="Priority" name="priority" defaultValue={x.priority}>
+                <select
+                  aria-label="Priority"
+                  name="priority"
+                  defaultValue={x.priority}
+                >
                   {priorities.map((v) => (
                     <option key={v}>{v}</option>
                   ))}

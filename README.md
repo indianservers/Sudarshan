@@ -100,3 +100,25 @@ See [production readiness](PRODUCTION_READINESS_REPORT.md) for the current build
 ## Review and workspace tools
 
 See the [30 additions and verification guide](docs/workbench9.md) for Review Organizer, Message Inspector, Sequence Lab and Workspace preferences.
+
+## Local application QA
+
+From frontend with Node 22+, Chrome and npm dependencies installed, run
+`node qa-demo.cjs` for a temporary local fixture. Three intentional failures
+are followed by two clean runs. Open test-results/local-qa/local-demo/index.html.
+
+Copy qa.example.json to my-app.json. Give each app a unique name and each
+scenario a unique name. Set origin to the exact loopback origin without a
+trailing slash. Replace paths and selectors with your own test data. Use
+disposable data because clicks can submit forms. Each page starts signed out
+in a fresh browser context. Third-party requests and WebSockets are blocked.
+Use fill, click, visible and text steps. Add viewport with width and height
+for mobile layouts. Automated WCAG checks cover the final page state only.
+Contracts use independent GET requests and JSON Schema draft 7.
+
+Run `npm run qa -- my-app.json --record` to save a passing load baseline
+in .qa-baselines and `npm run qa -- my-app.json` for subsequent runs.
+The tighter of maxLoadMs (default 3000) and baseline times 1.25 plus 100 ms
+applies. A single navigation is a smoke check. Repeat noisy measurements.
+Failures exit nonzero. HTML and JSON under test-results/local-qa/<name>
+are replaced each run. Keep reports private as selectors can contain app data.

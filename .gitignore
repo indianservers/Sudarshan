@@ -9,3 +9,5 @@ __pycache__/
 test-results/
 releases/
 .sudarshana-recovery/
+
+frontend/.qa-baselines/

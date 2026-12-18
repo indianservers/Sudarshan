@@ -131,6 +131,27 @@ if __name__ == "__main__":
                 ]
                 == 34
             )
+            route = base + "/reports5/policy/capture"
+            body = {"site": "https://qa.example.org/api/data"}
+            captured = api.post(route, json=body)
+            assert captured.is_success, captured.text
+            snapshot = captured.json()
+            assert "DO_NOT_KEEP" not in captured.text
+            assert snapshot["trafficId"] == item["id"]
+            assert "H03" in captured.text and "C01" in captured.text
+            assert sum(snapshot["counts"].values()) == 14
+            assert (
+                api.post(
+                    route, json={"site": "https://qa.example.org/api/other"}
+                ).status_code
+                == 404
+            )
+            assert (
+                api.post(
+                    route, json={"site": "https://qa.example.org/api/private"}
+                ).status_code
+                == 403
+            )
             plan = dict(
                 title="Offline",
                 source="Traffic",
@@ -161,10 +182,14 @@ if __name__ == "__main__":
         assert "DO_NOT_KEEP" not in str(data)
         assert api.get("/api/unknown/reports/" + j).status_code == 404
         if sys.argv[1] == "create":
-            ids = post([dict(row, method="POST", numericId=True), dict(row, method="POST")]).json()
+            ids = post(
+                [dict(row, method="POST", numericId=True), dict(row, method="POST")]
+            ).json()
             record = api.get(base + "/astra/record/" + ids[0]).json()
             assert record["requestHeaders"] == [["sec-fetch-site", "same-origin"]]
-        assert api.get(base + "/astra/post-count").json() == dict(total=2, checked=1, matches=1)
+        assert api.get(base + "/astra/post-count").json() == dict(
+            total=2, checked=1, matches=1
+        )
         if sys.argv[1] == "read":
             from .db import engine
             import json
@@ -224,3 +249,63 @@ if __name__ == "__main__":
                     ),
                 )
                 assert result.status_code == (403 if port == 8878 else 200)
+                if result.is_success:
+                    history = api.get(base + "/data").json()["xssHistory"]
+                    assert history[0]["controls"] == ["Enforced CSP header absent", "nosniff absent"]
+
+            from .db import engine, insert, now
+            from .browser_diagnostics import save_diagnostics
+
+            with engine.begin() as c:
+                record = insert(
+                    c,
+                    p,
+                    now(),
+                    "127.0.0.1:8000",
+                    "/page",
+                    "GET",
+                    200,
+                    15,
+                    40,
+                    "text/html",
+                    "",
+                    direction="Browser",
+                    scheme="https",
+                )
+                c.exec_driver_sql(
+                    "insert into traffic values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    record,
+                )
+                save_diagnostics(
+                    c,
+                    record,
+                    dict(
+                        headerCount=4,
+                        encoding="br",
+                        cache="private",
+                        cookies=1,
+                        secure=1,
+                        httpOnly=1,
+                        partitioned=0,
+                        lifetime=0,
+                        strict=0,
+                        lax=1,
+                        none=0,
+                        other=0,
+                    ),
+                    controls=dict(nosniff=True, policy="single", directives={"script-src": ["'unsafe-inline'"]}),
+                )
+            browser_rows = api.get(base + "/data?path=/page").json()["xssHistory"]
+            assert browser_rows[0]["controls"] == ["Review unsafe-inline keyword"]
+            policy = base + "/reports5/policy"
+            result = api.post(
+                policy + "/capture", json={"site": "https://127.0.0.1:8000/page"}
+            ).json()
+            assert result["diagnostics"]["HttpOnly"] == "1"
+            with engine.begin() as c:
+                c.exec_driver_sql("delete from traffic where id=?", (record[0],))
+            engine.dispose()
+            history = api.get(policy, params={"site": "https://127.0.0.1:8000/"}).json()
+            report = api.get(policy + "/" + history["records"][0]["id"]).json()
+            assert report["diagnostics"] == result["diagnostics"]
+            assert report["source"] == "diagnostics"
