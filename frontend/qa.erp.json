@@ -1,0 +1,1 @@
+{"name":"erp-live","origin":"http://localhost:5173","pages":[{"name":"ERP home","path":"/","steps":[{"action":"visible","selector":"body :is(main,h1,h2,form,button,a):visible >> nth=0"}]}]}

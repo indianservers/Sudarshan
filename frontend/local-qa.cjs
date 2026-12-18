@@ -29,12 +29,17 @@ async function run(config, record=false) {
       const ctx = await browser.newContext({serviceWorkers:"block", viewport:test.viewport});
       const label = test.name || "Page "+(index+1);
       try {
-        await ctx.route("**/*",route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        const blocked = new WeakSet();
+        await ctx.route("**/*",route => {
+          if(new URL(route.request().url()).origin === origin) return route.continue();
+          blocked.add(route.request());
+          return route.abort();
+        });
         await ctx.routeWebSocket("**/*",ws => ws.close());
         const page = await ctx.newPage();
         page.setDefaultTimeout(6000);
         page.on("pageerror",()=>check(label+" script error",false,"Inspect the browser console."));
-        page.on("requestfailed",r=>check(label+" "+r.resourceType()+" request failed",false,"Check local assets and same-origin restrictions."));
+        page.on("requestfailed",r=>check(label+" "+r.resourceType()+" request failed",false,blocked.has(r) ? "Blocked by same-origin QA policy" : r.failure()?.errorText || "Network failure"));
         page.on("response",r=>{
           const req=r.request();
           traffic.push([label,req.method(),req.resourceType(),r.status(),Math.round(performance.now()-start)]);
@@ -71,11 +76,12 @@ async function run(config, record=false) {
     for(const spec of contracts) {
       const label=spec.name || "API";
       try {
-        const validate=new Ajv({allErrors:true}).compile(spec.schema);
+        const validate=spec.statusOnly === true ? null : new Ajv({allErrors:true}).compile(spec.schema);
         const start=performance.now();
         const response=await fetch(local(spec.path),{redirect:"manual",signal:AbortSignal.timeout(6000)});
         traffic.push([label,"GET","API",response.status,Math.round(performance.now()-start)]);
         check(label+" status",response.status===(spec.status??200),"Received "+response.status);
+        if (!validate) continue;
         const valid=validate(await response.json());
         check(label+" JSON schema",valid,(validate.errors||[]).map(e=>e.instancePath+" "+e.message).join(", "));
       } catch {check(label,false,"Check the schema, local endpoint and JSON response.");}

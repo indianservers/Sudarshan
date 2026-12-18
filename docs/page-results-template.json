@@ -1,0 +1,1502 @@
+[
+  {
+    "url": "https://example.com/profile",
+    "checkId": "access_reviews",
+    "name": "Accumulated privileges",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "account_linking",
+    "name": "Incorrect identity linking",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "admin_grants",
+    "name": "Permanent administrator access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "alert_owner",
+    "name": "Unassigned security alerts",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "analytics_privacy",
+    "name": "Sensitive analytics events",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "api_errors",
+    "name": "Inconsistent API error handling",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "api_inventory",
+    "name": "Untracked API endpoints",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "api_media",
+    "name": "Unexpected API content types",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "api_methods",
+    "name": "Unrestricted HTTP methods",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "api_schema",
+    "name": "Malformed API requests",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "api_scopes",
+    "name": "Excessive API permissions",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "api_versions",
+    "name": "Obsolete API versions",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "approval",
+    "name": "Self-approved transactions",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "asset_end",
+    "name": "Unsupported systems",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "asset_owner",
+    "name": "Unowned systems",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "assignment",
+    "name": "Mass assignment",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "at_rest",
+    "name": "Unencrypted stored data",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "audit_coverage",
+    "name": "Missing administrative audit events",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "audit_integrity",
+    "name": "Modifiable audit history",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "auth_notifications",
+    "name": "Unreported account changes",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "backups",
+    "name": "Public backup exposure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "backup_isolation",
+    "name": "Shared backup administration",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "backup_monitoring",
+    "name": "Unnoticed backup failures",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "branch_policy",
+    "name": "Unreviewed release changes",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "build_isolation",
+    "name": "Shared build environments",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "cache",
+    "name": "Sensitive response caching",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "change_approval",
+    "name": "Unauthorized production changes",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "clickjacking",
+    "name": "Clickjacking",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "clock_sync",
+    "name": "Inconsistent event timestamps",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "cloud_storage",
+    "name": "Public cloud storage",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "command_injection",
+    "name": "OS command injection",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "concurrent_sessions",
+    "name": "Unmanaged concurrent sessions",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "config_drift",
+    "name": "Untracked infrastructure changes",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "container_user",
+    "name": "Privileged containers",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "continuity",
+    "name": "Undocumented service dependencies",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "cookies",
+    "name": "Cookie disclosure over HTTP",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "cookie_scope",
+    "name": "Overly broad cookie scope",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "cors",
+    "name": "Overly permissive CORS",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "credential_change",
+    "name": "Stale sessions after password changes",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "crypto_policy",
+    "name": "Deprecated cryptographic algorithms",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "csp",
+    "name": "Unrestricted script sources",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "csrf",
+    "name": "Cross-site request forgery (CSRF)",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "csv_injection",
+    "name": "Spreadsheet formula injection",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "data_deletion",
+    "name": "Incomplete deletion requests",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "data_export",
+    "name": "Uncontrolled bulk exports",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "data_labels",
+    "name": "Unclassified sensitive records",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "data_map",
+    "name": "Undocumented data flows",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "data_minimization",
+    "name": "Excessive data collection",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "data_residency",
+    "name": "Unapproved storage regions",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "data_sharing",
+    "name": "Untracked external disclosures",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "data_transfer",
+    "name": "Unprotected file transfers",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "debug",
+    "name": "Production debug exposure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "defaults",
+    "name": "Default credentials",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "delegation",
+    "name": "Unbounded delegated access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "dependencies",
+    "name": "Outdated dependencies",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "deserialization",
+    "name": "Unsafe deserialization",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "device_encryption",
+    "name": "Lost device data exposure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "device_inventory",
+    "name": "Untracked devices",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "device_lock",
+    "name": "Unattended workstations",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "device_updates",
+    "name": "Delayed endpoint updates",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "device_wipe",
+    "name": "Residual data on retired devices",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "dormant_accounts",
+    "name": "Unused active accounts",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "emergency_access",
+    "name": "Unreviewed emergency access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "enumeration",
+    "name": "Account enumeration",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "errors",
+    "name": "Verbose error disclosure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "expiry",
+    "name": "Excessive session lifetime",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "exposure",
+    "name": "Excessive API data exposure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "failover",
+    "name": "Untested service failover",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "fixation",
+    "name": "Session fixation",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "guest_access",
+    "name": "Expired guest sponsorship",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "hsts",
+    "name": "HTTPS downgrade exposure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "httponly",
+    "name": "Script-readable session cookies",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "idempotency",
+    "name": "Duplicate transaction processing",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "idle_lock",
+    "name": "Unattended privileged sessions",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "idor",
+    "name": "Broken object authorization",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "incident_actions",
+    "name": "Unresolved incident follow-ups",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "incident_comms",
+    "name": "Uncoordinated incident communication",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "incident_drills",
+    "name": "Untested incident procedures",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "incident_evidence",
+    "name": "Untracked evidence handling",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "incident_roles",
+    "name": "Unclear incident responsibilities",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "integrity",
+    "name": "Unverified software updates",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "keys",
+    "name": "Overdue key rotation",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "key_separation",
+    "name": "Shared keys across environments",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "ldap_injection",
+    "name": "LDAP injection",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "listing",
+    "name": "Directory listing exposure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "logout",
+    "name": "Incomplete logout",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "logs",
+    "name": "Sensitive data in logs",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "log_injection",
+    "name": "Log injection",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "metadata_service",
+    "name": "Unprotected instance metadata",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "mfa",
+    "name": "Missing privileged account MFA",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "mfa_recovery",
+    "name": "Weak MFA recovery",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "mime",
+    "name": "MIME confusion",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "mixed_content",
+    "name": "Mixed content",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "mobile_data",
+    "name": "Uncontrolled mobile data sharing",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "network_zones",
+    "name": "Flat network access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "nosql_injection",
+    "name": "NoSQL injection",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "offboarding",
+    "name": "Orphaned accounts",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "opener",
+    "name": "Cross-window interference",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "package_sources",
+    "name": "Untrusted package sources",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "passwords",
+    "name": "Weak password storage",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "permissions_policy",
+    "name": "Unneeded browser capabilities",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "pipeline_access",
+    "name": "Excessive deployment access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "pipeline_logs",
+    "name": "Build output disclosure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "post_message",
+    "name": "Untrusted window messages",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "price_authority",
+    "name": "Untrusted transaction totals",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "randomness",
+    "name": "Predictable security tokens",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "reconciliation",
+    "name": "Undetected balance discrepancies",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "recovery_contacts",
+    "name": "Unauthorized recovery contact changes",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "recovery_targets",
+    "name": "Undefined recovery priorities",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "redirect",
+    "name": "Open redirect",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "referrer",
+    "name": "Referrer data disclosure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "refresh_rotation",
+    "name": "Reusable refresh tokens",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "release_promotion",
+    "name": "Unverified release promotion",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "remote_access",
+    "name": "Unmanaged remote access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "removable_media",
+    "name": "Unmanaged removable storage",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "reset",
+    "name": "Insecure password recovery",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "resources",
+    "name": "Unbounded resource consumption",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "restore_tests",
+    "name": "Unverified backup recovery",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "retention",
+    "name": "Excessive data retention",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "roles",
+    "name": "Privilege escalation",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "role_changes",
+    "name": "Stale access after transfers",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "rollback_plan",
+    "name": "Unrecoverable deployments",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "sandbox_frames",
+    "name": "Unrestricted embedded content",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "sbom",
+    "name": "Missing component inventory",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "screen_privacy",
+    "name": "Exposed confidential fields",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "secrets",
+    "name": "Embedded secrets",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "service_accounts",
+    "name": "Shared service identities",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "shared_accounts",
+    "name": "Unattributed human access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "sql_injection",
+    "name": "SQL injection",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "sso",
+    "name": "Untrusted identity providers",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "ssrf",
+    "name": "Server-side request forgery",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "step_up",
+    "name": "Sensitive actions without reauthentication",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "support_access",
+    "name": "Unapproved support access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "template_injection",
+    "name": "Template injection",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "tenant",
+    "name": "Cross-tenant disclosure",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "test_data",
+    "name": "Production data in test systems",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "throttling",
+    "name": "Unrestricted login attempts",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "tls",
+    "name": "Obsolete transport encryption",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "tokens",
+    "name": "Improper token validation",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "traversal",
+    "name": "Path traversal",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "uploads",
+    "name": "Unrestricted file uploads",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "vendor_exit",
+    "name": "Residual supplier access",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "vendor_incident",
+    "name": "Delayed supplier incident reports",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "vendor_return",
+    "name": "Retained supplier data",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "vendor_review",
+    "name": "Unassessed suppliers",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "vendor_subprocessors",
+    "name": "Unknown downstream processors",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "webhook_auth",
+    "name": "Unverified webhook origin",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "workflow",
+    "name": "Skipped workflow stages",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "xss",
+    "name": "Cross-site scripting (XSS)",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  },
+  {
+    "url": "https://example.com/profile",
+    "checkId": "xxe",
+    "name": "XML external entities",
+    "status": "skipped",
+    "message": "No assessment supplied.",
+    "details": [],
+    "recommendation": null,
+    "durationMs": 0
+  }
+]

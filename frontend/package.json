@@ -8,7 +8,9 @@
     "test:admin": "node run-admin-tests.cjs",
     "test:all": "tsc --noEmit && npm test && npm run test:admin",
     "build": "tsc && vite build",
-    "qa": "node local-qa.cjs"
+    "qa": "node local-qa.cjs",
+    "qa:live": "node local-qa.cjs qa.live.json",
+    "qa:erp": "node local-qa.cjs qa.erp.json"
   },
   "keywords": [],
   "author": "",

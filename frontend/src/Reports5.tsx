@@ -14,7 +14,7 @@ const states = [
   "Requires manual review",
 ];
 export default function Reports5() {
-  const { p, page } = useApp(),
+  const { p, page, bridge } = useApp(),
     path = p.id + "/reports5";
   const q = useQuery({ queryKey: [path], queryFn: () => api(path) });
   return (
@@ -23,7 +23,7 @@ export default function Reports5() {
       {page === 80 && (
         <PolicyReviews key={path + "/policy"} path={path + "/policy"} />
       )}
-      {page === 80 && <AssessmentImport key={path} />}
+      {page === 80 && <AssessmentImport key={path} expanded={!!bridge?.compareReports} />}
       {q.data ? (
         <Workspace
           key={path + page}

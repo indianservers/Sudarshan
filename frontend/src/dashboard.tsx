@@ -1,4 +1,6 @@
 import { XssPanel } from "./XssPanel";
+import ProjectQueue from "./ProjectQueue";
+import ControlReviews from "./ControlReviews";
 import React, { useRef, useEffect, useState } from "react";
 import * as ec from "echarts";
 import {
@@ -193,6 +195,8 @@ export default function Dashboard() {
           </section>
         ))}
       </div>
+      <ProjectQueue key={"queue-"+p.id} />
+      <ControlReviews key={"reviews-"+p.id} project={String(p.id)} />
       <XssPanel key={p.id} project={p.id} history={d.xssHistory || []} limited={d.xssLimited} />
       <div className="split">
         <section>

@@ -13,6 +13,106 @@ export const categories = [
 ];
 export const levels = ["Critical", "High", "Medium", "Low", "Info", "Unrated"];
 const advice: Record<string, [number, string]> = {
+  "352": [
+    0,
+    "Require CSRF tokens on state changes and validate the request origin. Set appropriate SameSite cookie policies.",
+  ],
+  "22": [
+    0,
+    "Use server-defined file identifiers. Resolve paths under a fixed directory and enforce containment.",
+  ],
+  "98": [
+    2,
+    "Load only server-selected local modules. Disable remote file inclusion and keep configuration outside public directories.",
+  ],
+  "73": [
+    0,
+    "Map file selections to approved local resources and enforce access checks on every file operation.",
+  ],
+  "472": [
+    3,
+    "Recompute prices and privileges from authoritative records. Validate allowed changes on the server.",
+  ],
+  "639": [
+    0,
+    "Scope each object lookup to the authenticated principal and check tenant ownership.",
+  ],
+  "611": [
+    4,
+    "Disable external entities, DTD loading and network access in XML parsers.",
+  ],
+  "78": [
+    2,
+    "Replace shell commands with dedicated APIs. Keep arguments separate from executable names.",
+  ],
+  "601": [
+    0,
+    "Map redirect choices to approved destinations and validate the final origin.",
+  ],
+  "1021": [
+    4,
+    "Restrict framing with CSP frame-ancestors. Verify legitimate embedding flows.",
+  ],
+  "200": [
+    0,
+    "Return only fields authorized for this role. Remove internal details from errors.",
+  ],
+  "384": [
+    6,
+    "Rotate session identifiers at authentication and privilege changes. Invalidate prior sessions.",
+  ],
+  "287": [
+    6,
+    "Centralize authentication checks and require strong verification for sensitive actions.",
+  ],
+  "434": [
+    3,
+    "Validate file content and size. Store uploads outside executable paths and restrict downloads.",
+  ],
+  "502": [
+    7,
+    "Use schema-validated data formats with no arbitrary type construction.",
+  ],
+  "1336": [
+    2,
+    "Keep templates fixed and pass user content as data using escaped bindings.",
+  ],
+  "235": [
+    2,
+    "Define parameter cardinality and reject ambiguous duplicate values consistently across layers.",
+  ],
+  "915": [
+    7,
+    "Bind only explicitly writable fields. Protect ownership and role attributes on the server.",
+  ],
+  "863": [
+    0,
+    "Enforce deny-by-default authorization for each API operation and object.",
+  ],
+  "841": [
+    3,
+    "Validate workflow transitions on the server and enforce state changes atomically.",
+  ],
+  "327": [
+    1,
+    "Use supported cryptographic libraries and approved algorithms. Plan migration of existing data.",
+  ],
+  "209": [
+    4,
+    "Replace detailed client errors with reference IDs and keep diagnostics in restricted logs.",
+  ],
+  "1104": [
+    5,
+    "Replace unsupported dependencies and verify compatibility before deployment.",
+  ],
+  "770": [
+    3,
+    "Bound per-user and per-tenant resource consumption and monitor rejected requests.",
+  ],
+  "307": [
+    6,
+    "Throttle repeated login attempts and review recovery and lockout behavior.",
+  ],
   "89": [
     2,
     "Bind values through prepared statements. Allowlist dynamic identifiers. Add regression tests for literal input and review database permissions.",

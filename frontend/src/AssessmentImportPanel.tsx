@@ -1,11 +1,12 @@
 import { reportField } from "./reportField";
+import Comparison from "./Comparison";
 import { useState } from "react";
 import { counts, parseReport, type Item, categories } from "./assessmentImport";
 import { download } from "./core";
 type Report = { file: string; imported: string; items: Item[] };
 const note =
   "Imported findings only. Repeated results count separately. Zero does not establish a pass. SARIF levels estimate severity when no security score is available.";
-export default function AssessmentImport() {
+export default function AssessmentImport({expanded=false}:{expanded?:boolean}) {
   const [history, set] = useState<Report[]>([]),
     [index, select] = useState(0),
     [error, fail] = useState(""),
@@ -45,7 +46,7 @@ export default function AssessmentImport() {
   const summary = r && counts(r.items);
   return (
     <article style={{ marginBottom: 18 }}>
-      <details>
+      <details open={expanded}>
         <summary style={{ cursor: "pointer" }}>
           <strong>Review external assessments</strong> · SARIF or npm audit JSON
         </summary>
@@ -125,6 +126,7 @@ export default function AssessmentImport() {
                 Clear imports
               </button>
             </div>
+            <Comparison key={r.imported} current={r.items} older={history.slice(index+1)} />
             <h3>{r.items.length} findings</h3>
             <p>{note}</p>
             <strong>
