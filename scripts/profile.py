@@ -10,13 +10,19 @@ profile = Path(sys.argv[1])
 assert profile.name == "fixture-profile" and not profile.exists()
 profile.mkdir()
 cert = x509.load_pem_x509_certificate(sys.stdin.buffer.read())
-assert (
-    cert.extensions.get_extension_for_class(x509.NameConstraints)
-    .value.permitted_subtrees[0]
-    .value.with_prefixlen
-    == "127.0.0.1/32"
-)
-assert cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca
+constraint = cert.extensions.get_extension_for_class(x509.NameConstraints)
+import ipaddress
+
+if not (
+    constraint.critical
+    and constraint.value.permitted_subtrees
+    in (
+        [x509.IPAddress(ipaddress.ip_network("127.0.0.1/32"))],
+        [x509.DNSName("localhost")],
+    )
+    and cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca
+):
+    raise ValueError("Expected a loopback-constrained CA")
 data = cert.public_bytes(Encoding.DER)
 n = CDLL(str(Path(sys.argv[2]).parent / "nss3.dll"))
 

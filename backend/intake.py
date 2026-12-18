@@ -22,6 +22,7 @@ class Observation(BaseModel):
     mime: str = Field(pattern=r"^[a-z0-9.+_-]+/[a-z0-9.+_-]+$", max_length=120)
     protocol: Literal["", "HTTP/1.0", "HTTP/1.1", "HTTP/2", "HTTP/3", "h2", "h3"] = ""
     requestHeaders: list[list[str]] = Field(default_factory=list, max_length=16)
+    numericId: bool | None = None
     captured: str = Field(max_length=60)
     headers: list[list[str]] = Field(max_length=128, strict=False)
 
@@ -149,6 +150,9 @@ def install(app, project, changed):
                     "insert into observation_metadata values(?,?)",
                     (values[0], dump(metadata)),
                 )
+                if item.method == "POST":
+                    from .post_summary import save_summary
+                    save_summary(c, values[0], item.numericId)
                 ids.append(values[0])
             audit(
                 c,

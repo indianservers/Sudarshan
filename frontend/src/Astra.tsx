@@ -1,3 +1,6 @@
+import { countQuestion, countExample } from "./historyCount";
+import { example, inventoryQuestion } from "./inventory";
+import { Inventory } from "./InventoryView";
 import { useState as state, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -100,6 +103,25 @@ function Chat({
     [busy, B] = state(false),
     [part, U] = state(""),
     [error, E] = state("");
+  const [local, showInventory] = state(false);
+  const pages =
+    /browser (page loads?|navigations?)/i.test(question) &&
+    /how many|count|total/i.test(question);
+  const ajax =
+    /\b(ajax|xhr|fetch)\b/i.test(question) &&
+    /how many|count|total/i.test(question) &&
+    !countQuestion(question);
+  const metric = ajax ? "ajax-count" : pages ? "page-count" : "post-count";
+  const countMode = ajax || pages || countQuestion(question);
+  const [asked, setAsked] = state("");
+  const answerKey = JSON.stringify([base, thread, question]);
+  const counting = !local && countMode && asked === answerKey;
+  const count = useQuery({
+    queryKey: [base, metric],
+    queryFn: () => api(base + "/" + metric),
+    enabled: false,
+    retry: false,
+  });
   const abort = useRef<AbortController | null>(null);
   const history = useQuery({
     queryKey: [base, thread],
@@ -128,6 +150,18 @@ function Chat({
   }, [JSON.stringify(context)]);
   useEffect(() => () => abort.current?.abort(), []);
   async function submit() {
+    if (countMode) {
+      setAsked(answerKey);
+      if (scroll.current) scroll.current.scrollTop = 0;
+      void count.refetch();
+      void refresh();
+      return;
+    }
+    if (inventoryQuestion(question)) {
+      showInventory(true);
+      if (scroll.current) scroll.current.scrollTop = 0;
+      return;
+    }
     E("");
     if (!preview) {
       try {
@@ -246,15 +280,108 @@ function Chat({
           )}
           <div className="spacer" />
           <small>
-            {choice?.cloud
-              ? "Cloud · Approval required"
-              : provider === "offline"
-                ? "Offline · Rule guidance"
-                : "Local model"}
+            {countMode && !local
+              ? "Local HTTP History"
+              : choice?.cloud
+                ? "Cloud · Approval required"
+                : provider === "offline"
+                  ? "Offline · Rule guidance"
+                  : "Local model"}
           </small>
         </div>
         <div ref={scroll} className="daScroll" aria-live="polite">
-          {!thread && (
+          <div hidden={!local}>
+            <Inventory key={base} question={question} />
+          </div>
+          {counting && (
+            <div className="daAnswer">
+              <b>
+                HTTP History ·{" "}
+                {ajax
+                  ? "Local AJAX"
+                  : pages
+                    ? "Browser page loads"
+                    : "In-scope POST requests"}
+              </b>
+              {count.isFetching ? (
+                <p>Counting…</p>
+              ) : count.isError ? (
+                <p role="alert">History unavailable. Try again.</p>
+              ) : (
+                count.data && (
+                  <>
+                    {ajax ? (
+                      <p>
+                        {count.data.total} AJAX requests including{" "}
+                        {count.data.posts} POST requests (XHR and fetch).
+                      </p>
+                    ) : pages ? (
+                      <p>
+                        {count.data.total} browser page load
+                        {count.data.total === 1 ? "" : "s"} ·{" "}
+                        {count.data.successful} successful (2xx). Only approved
+                        main-tab navigations are recorded.
+                      </p>
+                    ) : (
+                      <>
+                        <p>
+                          {count.data.checked ? (
+                            <strong>
+                              {count.data.matches} of {count.data.checked}{" "}
+                              assessed requests contained a numeric ID.
+                            </strong>
+                          ) : (
+                            <strong>No assessable POST requests.</strong>
+                          )}
+                        </p>
+                        <p>
+                          {count.data.total} total ·{" "}
+                          {count.data.total - count.data.checked} unknown
+                          (missing or unsupported body data).
+                        </p>
+                        <p>
+                          Each request counts once. Checks JSON and URL-encoded
+                          form fields like id, userId and order_id for digits.
+                          Query strings are excluded.
+                        </p>
+                        <label>
+                          Inspect a recent POST (all outcomes)
+                          <select
+                            value=""
+                            onChange={(e) => {
+                              if (e.target.value)
+                                void jump({
+                                  kind: "HTTP",
+                                  id: e.target.value,
+                                }).catch(() => E("Record unavailable."));
+                            }}
+                          >
+                            <option value="">Choose a record…</option>
+                            {records
+                              .filter((r: any) => r.method === "POST")
+                              .map((r: any) => (
+                                <option key={r.id} value={r.id}>
+                                  {date(r.t)} · {r.status} · {r.id.slice(0, 8)}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      </>
+                    )}
+                    <button
+                      onClick={() => {
+                        go(4);
+                        close?.();
+                      }}
+                    >
+                      Open HTTP History
+                    </button>
+                  </>
+                )
+              )}
+            </div>
+          )}
+          {!counting && !local && !thread && (
             <div className="daIntro">
               <Sparkles size={30} />
               <h2>What should we review?</h2>
@@ -265,6 +392,10 @@ function Chat({
               {[
                 "Summarize this assessment.",
                 "Which findings need manual review?",
+                countExample,
+                "How many AJAX requests are in HTTP History?",
+                "How many browser page loads are in HTTP History?",
+                example,
                 "Compare the selected responses.",
                 "Suggest remediation priorities.",
               ].map((q) => (
@@ -274,29 +405,52 @@ function Chat({
               ))}
             </div>
           )}
-          {history.data?.map((m: any) => (
-            <div key={m.id}>
-              <p className="daUser">{m.question}</p>
-              <div className="daAnswer">
-                <b>
-                  {m.provider === "offline"
-                    ? "Evidence summary"
-                    : "Model suggestion · Verify independently"}
-                </b>
-                <pre>{m.answer}</pre>
-                <div className="bar">
-                  {m.refs.map((r: any, i: number) => (
-                    <button key={i} title={r.id} onClick={() => jump(r)}>
-                      [{i + 1}] {r.kind} · {r.id.slice(0, 7)}
+          {!local &&
+            history.data?.map((m: any) => (
+              <div key={m.id}>
+                <p className="daUser">{m.question}</p>
+                <div className="daAnswer">
+                  <b>
+                    {m.provider === "offline"
+                      ? "Evidence summary"
+                      : "Model suggestion · Verify independently"}
+                  </b>
+                  <pre>{m.answer}</pre>
+                  <div className="bar">
+                    <button
+                      title="Save this answer and evidence IDs without the question or captured traffic"
+                      onClick={() =>
+                        download("astra-review-" + m.id + ".json", {
+                          exportedAt: new Date().toISOString(),
+                          messageId: m.id,
+                          provider: m.provider,
+                          reviewStatus:
+                            m.provider === "offline"
+                              ? "Evidence summary"
+                              : "Model suggestion requiring independent verification",
+                          answer: m.answer,
+                          references: m.refs.map((r: any, i: number) => ({
+                            citation: i + 1,
+                            kind: r.kind,
+                            id: r.id,
+                          })),
+                        })
+                      }
+                    >
+                      Export answer (JSON)
                     </button>
-                  ))}
+                    {m.refs.map((r: any, i: number) => (
+                      <button key={i} title={r.id} onClick={() => jump(r)}>
+                        [{i + 1}] {r.kind} · {r.id.slice(0, 7)}
+                      </button>
+                    ))}
+                  </div>
+                  <small>
+                    First output {m.first_ms} ms · Total {m.latency} ms
+                  </small>
                 </div>
-                <small>
-                  First output {m.first_ms} ms · Total {m.latency} ms
-                </small>
               </div>
-            </div>
-          ))}
+            ))}
           {part && <pre>{part}</pre>}
         </div>
         {preview && (
@@ -326,22 +480,43 @@ function Chat({
         />
         <div className="bar">
           <small>
-            {provider === "offline"
+            {countMode || local || provider === "offline"
               ? "No model tokens"
               : "Usage tracked when supplied"}
           </small>
           <div className="spacer" />
-          {busy ? (
+          {!busy && (
+            <button
+              onClick={() => {
+                showInventory(!local);
+                Q(local ? "" : example);
+                if (scroll.current) scroll.current.scrollTop = 0;
+              }}
+            >
+              {local ? "Back to chat" : "Parameter inventory"}
+            </button>
+          )}
+          {local ? (
+            <small>Local · Live filters</small>
+          ) : busy ? (
             <button onClick={() => abort.current?.abort()}>Stop</button>
           ) : (
             <button
               className="primary"
               disabled={
-                !choice || !question.trim() || (preview?.cloud && !approved)
+                countMode
+                  ? count.isFetching
+                  : !choice || !question.trim() || (preview?.cloud && !approved)
               }
               onClick={submit}
             >
-              {preview ? "Send question" : "Preview context"}
+              {countMode
+                ? "Count in HTTP History"
+                : inventoryQuestion(question)
+                  ? "View inventory"
+                  : preview
+                    ? "Send question"
+                    : "Preview context"}
               <ArrowUp />
             </button>
           )}

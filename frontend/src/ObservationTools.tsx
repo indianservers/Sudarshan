@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, download, toast } from "./core";
 
+import { postFlag } from "./historyCount";
 function reduceEntry(entry: any) {
   const { request, response } = entry;
   const url = new URL(request.url);
@@ -49,6 +50,8 @@ function reduceEntry(entry: any) {
     h3: "h3",
   };
   return {
+    numericId:
+      request.method === "POST" ? postFlag(request.postData) : undefined,
     protocol: Object.hasOwn(protocol, version) ? protocol[version] : "",
     requestHeaders: (request.headers ?? []).flatMap(({ name, value }: any) => {
       const key = name.toLowerCase();
@@ -100,7 +103,7 @@ export function ObservationTools({ projectId }: { projectId: string }) {
             records.length +
             " records from " +
             Array.from(new Set(records.map((r: any) => r.host))).join(", ") +
-            "? Confirm this is an authorized capture with complete response headers and no sensitive paths. Only use genuine captures in production. This computes built-in policy checks locally and stores selected standardized headers and metadata without bodies.",
+            "? Confirm this is an authorized capture with complete response headers and no sensitive paths. Only use genuine captures in production. This computes built-in policy checks locally and stores selected standardized headers and metadata including a numeric ID indicator for supported POST requests, without bodies.",
         )
       )
         return;

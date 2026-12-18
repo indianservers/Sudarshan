@@ -149,6 +149,9 @@ def install(app, project, allowed, changed, key, origin, lab):
             c.exec_driver_sql(
                 "insert into traffic values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", item
             )
+            if r.method == "POST":
+                from .post_summary import numeric_id, save_summary
+                save_summary(c, item[0], numeric_id(r.body, res.request.headers.get("content-type", "")))
             if module in ["Request Studio", "API Studio"]:
                 c.exec_driver_sql(
                     "insert into results values(?,?,?,null,0,?)",
@@ -310,7 +313,7 @@ def install(app, project, allowed, changed, key, origin, lab):
     async def echo(ws: WebSocket, p: str):
         if MODE == "production":
             return await ws.close(code=1008)
-        if ws.headers.get("origin") != origin or ws.headers.get("host") != origin[7:]:
+        if ws.headers.get("origin") != origin or ws.headers.get("host") != origin.split("://", 1)[1]:
             return await ws.close()
         await ws.accept()
         try:

@@ -160,6 +160,11 @@ if __name__ == "__main__":
         assert report["records"][0]["checks"][1]["finding"]
         assert "DO_NOT_KEEP" not in str(data)
         assert api.get("/api/unknown/reports/" + j).status_code == 404
+        if sys.argv[1] == "create":
+            ids = post([dict(row, method="POST", numericId=True), dict(row, method="POST")]).json()
+            record = api.get(base + "/astra/record/" + ids[0]).json()
+            assert record["requestHeaders"] == [["sec-fetch-site", "same-origin"]]
+        assert api.get(base + "/astra/post-count").json() == dict(total=2, checked=1, matches=1)
         if sys.argv[1] == "read":
             from .db import engine
             import json

@@ -89,6 +89,13 @@ if __name__ == "__main__":
         assert not replay(a, "/products", expected=404).json()["passed"]
         assert not api.get(b + "/work").json()["history"]
 
+        for body in ('{"userId":123,"id":"45"}', '{"valid":15}', 'invalid'):
+            response = replay(a, "/validate", method="POST", confirmed=True, body=body,
+                              headers={"Content-Type":"application/json"})
+            assert response.is_success, response.text
+        assert api.get(a + "/astra/post-count").json() == dict(total=3,checked=2,matches=1)
+        assert api.get(b + "/astra/post-count").json() == dict(total=0,checked=0,matches=0)
+
         def connect(project):
             return api.websocket_connect(
                 "/studio/" + project.split("/")[-1],

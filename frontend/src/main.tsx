@@ -267,7 +267,7 @@ function Workspace(props: any) {
       ws: WebSocket,
       retry: number;
     function open() {
-      ws = new WebSocket("ws://" + location.host + "/events/" + id);
+      ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/events/" + id);
       ws.onopen = () => ws.send(sessionStorage.keyToken);
       ws.onmessage = (e) => {
         let event = JSON.parse(e.data);

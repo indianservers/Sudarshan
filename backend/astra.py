@@ -33,7 +33,9 @@ def clean(s):
         s,
     )
     s = re.sub(
-        r"""(?im)\b(?:(?:authorization|cookie|set-cookie|password|session\w*|secret|token|api[_ -]?key|private key|access_token)\b["']?\s*[:=]|bearer\s+)[^\n]*""",
+        r"""(?im)\b(?:(?:authorization|cookie|set-cookie|password|session\w*|"""
+        r"""(?:client[_ -]?)?secret|(?:(?:access|refresh|id)[_ -]?)?token|"""
+        r"""api[_ -]?key|private key)\b["']?\s*[:=]|bearer\s+)[^\n]*""",
         "[redacted]",
         s,
     )
@@ -507,11 +509,64 @@ def install(app, project, changed):
                 ),
             )
 
+    @app.get("/api/{p}/astra/ajax-count")
+    def ajax_count(p: str):
+        with engine.connect() as c:
+            cfg = project(c,p)
+            data = c.exec_driver_sql(
+                "select scheme,host,path,method from traffic where p=? and direction='Browser AJAX' and sid=''", (p,)
+            ).mappings()
+            counts = Counter(row["method"] for row in data if permitted(cfg,row))
+            return dict(total=sum(counts.values()), posts=counts["POST"])
+
+    @app.get("/api/{p}/astra/page-count")
+    def page_count(p: str):
+        with engine.connect() as c:
+            cfg = project(c, p)
+            data = c.exec_driver_sql(
+                "select scheme,host,path,status from traffic where p=? and direction='Browser' and sid=''", (p,)
+            ).mappings()
+            counts = Counter(row["status"] // 100 for row in data if permitted(cfg,row))
+            return dict(total=sum(counts.values()), successful=counts[2])
+
+    @app.get("/api/{p}/astra/post-count")
+    def post_count(p: str):
+        total = checked = matches = 0
+        with engine.connect() as c:
+            cfg = project(c, p)
+            records = c.exec_driver_sql(
+                "select scheme,host,path,numeric_id from traffic left join post_summary using(id) "
+                "where p=? and sid='' and method='POST'", (p,)
+            ).mappings()
+            for row in records:
+                if permitted(cfg, row):
+                    total += 1
+                    if row["numeric_id"] is not None:
+                        checked += 1
+                        matches += row["numeric_id"]
+        return dict(total=total, checked=checked, matches=matches)
+
     @app.get("/api/{p}/astra/record/{i}")
     def record(p: str, i: str):
         with engine.connect() as c:
             require(traffic(c, p, project(c, p), i), 403)
-            return rows(c, "select * from traffic where p=? and id=?", p, i)[0]
+            item = rows(c, "select * from traffic where p=? and id=?", p, i)[0]
+            metadata = c.exec_driver_sql(
+                "select data from observation_metadata where id=?", (i,)
+            ).scalar()
+            if item["direction"] in ("Browser AJAX","Browser POST"):
+                item["source"] = item["direction"]
+            elif item["direction"] == "Browser":
+                item["source"] = "Browser navigation"
+            elif metadata:
+                meta = json.loads(metadata)
+                item["source"] = "Imported HAR"
+                for field in ("protocol", "requestHeaders", "responseHeaders"):
+                    if field in meta:
+                        item[field] = meta[field]
+            else:
+                item["source"] = "Unverified" if MODE == "production" else "Lab / synthetic"
+            return item
 
     @app.get("/api/{p}/astra/thread/{i}")
     def history(p: str, i: str):

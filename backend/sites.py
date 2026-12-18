@@ -16,13 +16,11 @@ sites = {
 }
 
 
-class Sites:
-    def __init__(self, check, changed):
-        self.check = check
-        self.changed = changed
-        self.owner = None
-        self.servers = []
-        self.lock = asyncio.Lock()
+class LoopbackTLS:
+    def __init__(self, hostname):
+        if hostname not in ("localhost", "127.0.0.1"):
+            raise ValueError("Loopback only")
+        dns = hostname == "localhost"
         key = ec.generate_private_key(ec.SECP256R1())
         subject = x509.Name(
             [x509.NameAttribute(x509.NameOID.COMMON_NAME, "SUDARSHANA local fixtures")]
@@ -50,13 +48,22 @@ class Sites:
             .add_extension(x509.BasicConstraints(ca=True, path_length=0), True)
             .add_extension(
                 x509.NameConstraints(
-                    permitted_subtrees=[
-                        x509.IPAddress(ipaddress.ip_network("127.0.0.1/32"))
-                    ],
-                    excluded_subtrees=[
-                        x509.DNSName(""),
-                        x509.IPAddress(ipaddress.ip_network("::/0")),
-                    ],
+                    permitted_subtrees=(
+                        [x509.DNSName("localhost")]
+                        if dns
+                        else [x509.IPAddress(ipaddress.ip_network("127.0.0.1/32"))]
+                    ),
+                    excluded_subtrees=(
+                        [
+                            x509.IPAddress(ipaddress.ip_network("0.0.0.0/0")),
+                            x509.IPAddress(ipaddress.ip_network("::/0")),
+                        ]
+                        if dns
+                        else [
+                            x509.DNSName(""),
+                            x509.IPAddress(ipaddress.ip_network("::/0")),
+                        ]
+                    ),
                 ),
                 True,
             )
@@ -89,7 +96,9 @@ class Sites:
             )
             .add_extension(
                 x509.SubjectAlternativeName(
-                    [x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
+                    [x509.DNSName("localhost")]
+                    if dns
+                    else [x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
                 ),
                 critical=False,
             )
@@ -113,6 +122,16 @@ class Sites:
                 + self.pem.encode()
             )
             self.ctx.load_cert_chain(f)
+
+
+class Sites(LoopbackTLS):
+    def __init__(self, check, changed):
+        super().__init__("127.0.0.1")
+        self.check = check
+        self.changed = changed
+        self.owner = None
+        self.servers = []
+        self.lock = asyncio.Lock()
 
     def info(self, p):
         return dict(

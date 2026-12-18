@@ -56,7 +56,7 @@ export default function SocketStudio() {
   function connect() {
     if (ws.current || sessions.length >= 5) return;
     set("Connecting");
-    const socket = new WebSocket("ws://" + location.host + "/studio/" + p.id);
+    const socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/studio/" + p.id);
     ws.current = socket;
     let id = "",
       pending = "";

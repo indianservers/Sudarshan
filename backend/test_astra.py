@@ -29,6 +29,10 @@ if __name__ == "__main__":
     assert "dummy" not in clean('{"password":"dummy"}')
     assert "dummy" not in clean("-----BEGIN RSA PRIVATE KEY-----dummy")
     assert "cookie" in clean("Why does this cookie matter?")
+    for field in ("refresh_token", "idToken", "client_secret", "accessToken"):
+        assert "dummy" not in clean(json.dumps({field: "dummy"}))
+    assert "dummy" not in clean("?refresh_token=dummy&grant_type=refresh_token")
+    assert "refresh token" in clean("How should we store a refresh token?")
     with TestClient(
         app, base_url=origin, headers={"Authorization": "Bearer " + key}
     ) as api:
@@ -171,7 +175,7 @@ if __name__ == "__main__":
         command.upgrade(cfg, "head")
         assert (
             c.exec_driver_sql("select version_num from alembic_version").scalar()
-            == "v13"
+            == "v14"
         )
         assert rows(c, "select id from projects where id=?", p)
         assert not rows(c, "pragma foreign_key_check")

@@ -20,7 +20,9 @@ from . import identity5
 init()
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 key = os.getenv("SUD_KEY") or secrets.token_urlsafe(32)
-origin = "http://127.0.0.1:8765"
+https = os.getenv("SUD_HTTPS") == "1"
+port = 8766 if https else 8765
+origin = "https://127.0.0.1:8766" if https else "http://127.0.0.1:8765"
 versions = {}
 running = set()
 
@@ -32,7 +34,7 @@ def changed(p):
 @app.middleware("http")
 async def protect(req: Request, next):
     if (
-        req.headers.get("host") != "127.0.0.1:8765"
+        req.headers.get("host") != f"127.0.0.1:{port}"
         or req.headers.get("origin", origin) != origin
     ):
         return Response(status_code=403)
@@ -56,6 +58,10 @@ async def protect(req: Request, next):
     res.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws://127.0.0.1:8765; frame-ancestors 'none'; object-src 'none'"
     )
+    if https:
+        res.headers["Content-Security-Policy"] = res.headers["Content-Security-Policy"].replace(
+            "ws://127.0.0.1:8765", "wss://127.0.0.1:8766"
+        )
     res.headers["Cache-Control"] = "no-store"
     return res
 
@@ -268,6 +274,8 @@ def data(
             for item in items:
                 meta = sources.get(item["id"], {})
                 item["source"] = (
+                    item["direction"] if item["direction"] in ("Browser AJAX","Browser POST") else
+                    "Browser navigation" if item["direction"] == "Browser" else
                     "Imported HAR"
                     if meta.get("source") == "Operator-imported HAR"
                     else "Unverified" if MODE == "production" else "Lab / synthetic"
@@ -457,7 +465,7 @@ app.router.lifespan_context = lifecycle
 
 @app.websocket("/events/{p}")
 async def events(ws: WebSocket, p: str):
-    if ws.headers.get("origin") != origin or ws.headers.get("host") != origin[7:]:
+    if ws.headers.get("origin") != origin or ws.headers.get("host") != origin.split("://", 1)[1]:
         return await ws.close()
     await ws.accept()
     try:
@@ -505,6 +513,8 @@ for module in (
     search8,
 ):
     module.install(app, project, changed)
+from . import browser_session
+browser_session.install(app, project, changed, key)
 app.mount("/", StaticFiles(directory="frontend/dist", html=True, check_dir=False))
 if __name__ == "__main__":
     import uvicorn
@@ -513,7 +523,9 @@ if __name__ == "__main__":
     import socket
 
     listener = socket.socket()
-    listener.bind(("127.0.0.1", 8765))
+    listener.bind(("127.0.0.1", port))
+    from .dashboard_tls import settings
+    tls = settings() if https else {}
     if not os.getenv("SUD_KEY"):
         threading.Timer(1.5, webbrowser.open, args=[url]).start()
-    uvicorn.Server(uvicorn.Config(app, access_log=False)).run(sockets=[listener])
+    uvicorn.Server(uvicorn.Config(app, access_log=False, **tls)).run(sockets=[listener])

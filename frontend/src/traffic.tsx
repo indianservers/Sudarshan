@@ -1,3 +1,5 @@
+import BrowserControl from "./BrowserControl";
+import { trafficStats } from "./trafficStats";
 import { snapshot } from "./review10";
 import { exportRows } from "./history6";
 import FrameReview8 from "./FrameReview8";
@@ -523,6 +525,7 @@ export default function Traffic() {
   let x = selected || d.items[0],
     ws = page === 7,
     total = ws ? d.channels.messages : d.total;
+  const stats = trafficStats(d.codes ?? [], d.latencies ?? []);
   function csv() {
     let keys = Object.keys(exportRows(d.items)[0]);
     exportFile(
@@ -555,6 +558,7 @@ export default function Traffic() {
           </small>
         )}
         <div className="spacer" />
+        {[3,4].includes(page) && <BrowserControl key={p.id}/> }
         {!production && [3, 7].includes(page) && <Lab />}
         {[3, 4, 7].includes(page) && (
           <button onClick={() => pause(!paused)}>
@@ -825,6 +829,12 @@ export default function Traffic() {
           )}
           <div className="bar pager">
             {total} records · Page {f.page + 1}
+            {!ws && total > 0 && (
+              <span title="All filtered HTTP records across pages. P95 shows the 100 ms interval containing the 95th percentile.">
+                4xx {stats.client} · 5xx {stats.server}
+                {stats.p95 !== undefined && ` · P95 ${stats.p95}–${stats.p95 + 99} ms`}
+              </span>
+            )}
             <div className="spacer" />
             <button
               disabled={!f.page}
