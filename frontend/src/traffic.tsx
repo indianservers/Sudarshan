@@ -1,4 +1,5 @@
 import { snapshot } from "./review10";
+import { exportRows } from "./history6";
 import FrameReview8 from "./FrameReview8";
 import { queueForReview } from "./Organizer9";
 import { production } from "./mode";
@@ -67,9 +68,11 @@ function Editor({ text, lang }: any) {
 }
 function Pane({ x, response }: any) {
   const [tab, set] = useState(response ? "Body" : "Headers");
-  const headers = response
-    ? "Content-Type: " + x.mime + "\nBody bytes: " + x.size
-    : "Host: " + x.host + "\nOther request headers unavailable";
+  const pairs = response ? x.responseHeaders : x.requestHeaders;
+  const headers = pairs?.length
+    ? pairs.map(([name, value]: string[]) => name + ": " + value).join("\n")
+    : "No retained headers for this message.";
+
   let body = response
     ? x.body || "Response body unavailable"
     : "No request body stored";
@@ -97,7 +100,7 @@ function Pane({ x, response }: any) {
     <div className="pane">
       <h2>
         {response ? "Response" : "Request"}{" "}
-        {(tab === "Headers" || tab === "Message") && "· Reconstructed"}
+        {(tab === "Headers" || tab === "Message") && "· Selected fields"}
         <button
           title="Copy displayed text"
           onClick={() =>
@@ -305,6 +308,8 @@ function Grid({ items, pick, colors, checked, toggle }: any) {
           "scheme",
           "note",
           "star",
+          "source",
+          "protocol",
         ].map((field, i) => ({
           field,
           title: [
@@ -319,8 +324,12 @@ function Grid({ items, pick, colors, checked, toggle }: any) {
             "Protocol",
             "Notes",
             "Saved",
+            "Source",
+            "HTTP version",
           ][i],
-          minWidth: [104, 92, 158, 180, 84, 66, 78, 140, 98, 120, 90][i],
+          minWidth: [104, 92, 158, 180, 84, 66, 78, 140, 98, 120, 90, 135, 120][
+            i
+          ],
           formatter: (cell: any) => {
             let el = document.createElement("span"),
               v = cell.getValue();
@@ -333,7 +342,7 @@ function Grid({ items, pick, colors, checked, toggle }: any) {
                     ? v
                       ? "★"
                       : ""
-                    : String(v);
+                    : String(v ?? "");
             if (i === 1 || i === 4)
               el.className =
                 "tag t" + String(v)[0] + (v === "POST" ? " post" : "");
@@ -515,12 +524,12 @@ export default function Traffic() {
     ws = page === 7,
     total = ws ? d.channels.messages : d.total;
   function csv() {
-    let keys = Object.keys(d.items[0]);
+    let keys = Object.keys(exportRows(d.items)[0]);
     exportFile(
       "traffic.csv",
       [
         keys.join(","),
-        ...d.items.map((row: any) =>
+        ...exportRows(d.items).map((row: any) =>
           keys
             .map(
               (k) =>
@@ -539,6 +548,12 @@ export default function Traffic() {
     <>
       <div className="heading">
         <h1>{names[page]}</h1>
+        {[3, 4, 6].includes(page) && (
+          <small>
+            {(selected || d.items[0])?.source}{" "}
+            {(selected || d.items[0])?.protocol}
+          </small>
+        )}
         <div className="spacer" />
         {!production && [3, 7].includes(page) && <Lab />}
         {[3, 4, 7].includes(page) && (
@@ -608,10 +623,23 @@ export default function Traffic() {
               Reset
             </button>
             <div className="spacer" />
+            <select
+              aria-label="Server order"
+              value={f.order || "newest"}
+              onChange={(e) => change({ order: e.target.value })}
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="slowest">Slowest first</option>
+              <option value="largest">Largest first</option>
+              <option value="status">Highest status</option>
+            </select>
             <button disabled={!d.items.length} onClick={csv}>
               Page CSV
             </button>
-            <button onClick={() => exportFile("traffic.json", d.items)}>
+            <button
+              onClick={() => exportFile("traffic.json", exportRows(d.items))}
+            >
               Page JSON
             </button>
           </div>

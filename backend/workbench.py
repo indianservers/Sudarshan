@@ -240,6 +240,14 @@ def install(app, project, allowed, changed, key, origin, lab):
         with engine.begin() as c:
             project(c, p)
             if MODE == "production" and doc.kind == "finding":
+                if doc.data.get("status", "Observation") not in (
+                    "Observation",
+                    "Needs Review",
+                    "Resolved",
+                    "False Positive",
+                    "Retest Required",
+                ):
+                    raise HTTPException(422, "Confirmation requires assessment review.")
                 links = doc.data.get("links")
                 rule = doc.data.get("rule")
                 if (

@@ -2,6 +2,7 @@
 
 import asyncio, hashlib, json
 from datetime import date
+from .scope6 import valid_grant
 from urllib.parse import urlsplit
 from typing import Literal
 from fastapi import HTTPException
@@ -80,11 +81,17 @@ class Review(Input):
 def permitted(cfg, r):
     if cfg.get("archived"):
         return False
-    u = urlsplit(r["scheme"] + "://" + r["host"])
+    try:
+        u = urlsplit(r["scheme"] + "://" + r["host"])
+        port = u.port
+    except ValueError:
+        return False
+    if u.netloc != r["host"] or port == 0 or u.netloc.endswith(":"):
+        return False
     if (
         not u.hostname
-        or u.username
-        or u.password
+        or u.username is not None
+        or u.password is not None
         or r["scheme"] not in ("http", "https")
     ):
         return False
@@ -107,9 +114,7 @@ def permitted(cfg, r):
             continue
         if a["state"] == "Excluded":
             return False
-        if a["state"] == "Approved" and (
-            not a.get("expires") or a["expires"] >= date.today().isoformat()
-        ):
+        if valid_grant(a, MODE == "production"):
             ok = True
     return ok
 
@@ -156,6 +161,8 @@ def identify(p, r, rule, check):
             r["method"],
             r["path"],
             rule["id"],
+            rule["version"],
+            r.get("metadata", {}).get("source"),
             rule["category"],
             rule.get("header"),
             rule.get("expected"),
@@ -164,7 +171,59 @@ def identify(p, r, rule, check):
     )
 
 
+def validate_primary(i, finding, evidence):
+    require(evidence.get("assessmentFinding") == i)
+    for field in (
+        "rule",
+        "ruleVersion",
+        "transaction",
+        "captured",
+        "assessmentId",
+        "text",
+        "endpoint",
+        "method",
+        "provenance",
+    ):
+        require(finding.get(field) and finding[field] == evidence.get(field))
+    require(not finding.get("synthetic") and not evidence.get("synthetic"))
+
+
+def archive_check(metadata, rule):
+    code = rule["id"]
+    unavailable = dict(
+        rule=code, state="Partial", evidence="Rule unavailable for this archive version"
+    )
+    versions = metadata.get("versions")
+    checks = metadata.get("checks")
+    if not isinstance(versions, dict) or versions.get(code) != rule["version"]:
+        return unavailable
+    if not isinstance(checks, list):
+        return unavailable
+    matches = [x for x in checks if isinstance(x, dict) and x.get("rule") == code]
+    if len(matches) != 1:
+        return unavailable
+    item = matches[0]
+    if item.get("state") not in ("Observed", "Passed", "N/A", "Partial"):
+        return unavailable
+    if not isinstance(item.get("evidence"), str) or not item["evidence"].strip():
+        return unavailable
+    return dict(rule=code, state=item["state"], evidence=item["evidence"])
+
+
 def record_finding(c, p, j, r, rule, check):
+    require(check.get("rule") == rule["id"] and check.get("state") == "Observed")
+    require(isinstance(check.get("evidence"), str) and check["evidence"].strip())
+    metadata = r.get("metadata", {})
+    captured = metadata.get("captured", r.get("t"))
+    if MODE == "production":
+        require(metadata.get("source") and captured and r.get("id"), 403)
+        require(check == archive_check(metadata, rule), 403)
+    provenance = dict(
+        assessmentId=j,
+        transaction=r["id"],
+        captured=captured,
+        ruleVersion=rule["version"],
+    )
     key = identify(p, r, rule, check)
     prev = rows(
         c,
@@ -190,6 +249,9 @@ def record_finding(c, p, j, r, rule, check):
         event = "Observed"
         endpoint = r["scheme"] + "://" + r["host"] + r["path"]
         evidence = dict(
+            **provenance,
+            rule=rule["id"],
+            method=r["method"],
             text=check["evidence"],
             endpoint=endpoint,
             folder="Chakra",
@@ -202,6 +264,7 @@ def record_finding(c, p, j, r, rule, check):
             links=[],
         )
         data = dict(
+            **provenance,
             rule=rule["id"],
             category=rule["category"],
             severity=rule["severity"],
@@ -250,7 +313,9 @@ def record_finding(c, p, j, r, rule, check):
             severity=data["severity"],
             version=rule["version"],
             evidence=check["evidence"],
-            transaction=r.get("id", ""),
+            transaction=r["id"],
+            captured=captured,
+            rule=rule["id"],
         ),
     )
     return i
@@ -285,7 +350,6 @@ def install(app, project, changed):
             identity = (r["scheme"], r["host"], r["path"], r["method"])
             if identity in seen or not permitted(cfg, r):
                 continue
-            seen.add(identity)
             if plan.source == "Traffic":
                 data = c.exec_driver_sql(
                     "select data from observation_metadata where id=?", (r["id"],)
@@ -294,6 +358,7 @@ def install(app, project, changed):
                     continue
                 r["metadata"] = json.loads(data) if data else {}
                 r["simulated"] = not data
+            seen.add(identity)
             out.append(dict(r, headers=r.get("headers")))
             if len(out) == plan.limit:
                 break
@@ -362,7 +427,7 @@ def install(app, project, changed):
             confidence="Requires review",
             owasp="A05:2021",
             reference="",
-            protocols=["https", "http"]
+            protocols=["https", "http"],
         )
         with engine.begin() as c:
             project(c, p)
@@ -423,21 +488,10 @@ def install(app, project, changed):
                         results = analyze(r, meta["rules"])
                         metadata = r.get("metadata", {})
                         if metadata:
-                            saved = {x["rule"]: x for x in metadata["checks"]}
                             results = [
-                                (
-                                    dict(saved[rule["id"]])
-                                    if metadata["versions"].get(rule["id"])
-                                    == rule["version"]
-                                    and rule["id"] in saved
-                                    else dict(
-                                        rule=rule["id"],
-                                        state="Partial",
-                                        evidence="Rule unavailable for this archive version",
-                                    )
-                                )
-                                for rule in meta["rules"]
+                                archive_check(metadata, rule) for rule in meta["rules"]
                             ]
+                        r = dict(r, id=r.get("id") or uid())
                         for check in results:
                             if check["state"] == "Observed":
                                 check["finding"] = record_finding(
@@ -445,14 +499,14 @@ def install(app, project, changed):
                                 )
                         record = dict(
                             **meta["targets"][index],
-                            id=r.get("id") or uid(),
+                            id=r["id"],
                             provenance=metadata.get("source", "Lab or seeded record"),
                             captured=metadata.get("captured", r.get("t")),
                             synthetic=None if metadata else True,
                             status=r["status"],
                             mime=r["mime"],
                             checks=results,
-                            **detail
+                            **detail,
                         )
                         c.exec_driver_sql(
                             "insert into assessed_resources values(?,?,?,?,?)",
@@ -654,11 +708,48 @@ def install(app, project, changed):
             if (
                 change.status == "Confirmed" and old.get("status") != "Confirmed"
             ) or change.severity != old.get("severity", "Unrated"):
-                require(change.reason)
+                require(change.reason.strip())
             if old.get("assessmentFinding"):
                 require(old["links"][:1] == change.links[:1])
             if MODE == "production":
                 require(change.links and old.get("rule"))
+                if change.status == "Confirmed":
+                    require(change.reviewer.strip() and change.reason.strip())
+                    require(old.get("assessmentFinding") == i)
+                    primary = rows(
+                        c,
+                        "select data from documents where p=? and id=? and kind='evidence'",
+                        p,
+                        change.links[0],
+                    )
+                    require(primary, 404)
+                    evidence = json.loads(primary[0]["data"])
+                    validate_primary(i, old, evidence)
+                    source = rows(
+                        c,
+                        "select t.host,t.scheme,t.path,t.method,t.t,m.data from traffic t "
+                        "join observation_metadata m on m.id=t.id where t.p=? and t.id=?",
+                        p,
+                        old["transaction"],
+                    )
+                    require(source and permitted(project(c, p), source[0]), 403)
+                    original = source[0]
+                    require(
+                        original["t"] == old["captured"]
+                        and original["method"] == old["method"]
+                    )
+                    require(
+                        original["scheme"] + "://" + original["host"] + original["path"]
+                        == old["endpoint"]
+                    )
+                    archived = json.loads(original["data"])
+                    rule = next((r for r in RULES if r["id"] == old["rule"]), None)
+                    require(rule and rule["version"] == old["ruleVersion"])
+                    check = archive_check(archived, rule)
+                    require(
+                        check["state"] == "Observed"
+                        and check["evidence"] == old["text"]
+                    )
             for link in change.links:
                 require(
                     rows(
@@ -694,6 +785,6 @@ def install(app, project, changed):
         changed(p)
         return True
 
-    app.state.ops_preview=preview
-    app.state.ops_start=start
-    app.state.ops_control=control
+    app.state.ops_preview = preview
+    app.state.ops_start = start
+    app.state.ops_control = control

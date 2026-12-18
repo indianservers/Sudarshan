@@ -112,10 +112,31 @@ function Certificate() {
   const { p, send } = useApp(),
     [cert, set] = useState<any>(),
     [host, change] = useState(production ? "" : "127.0.0.1");
+  const revision = useRef(0);
+  const [cross, setCross] = useState<any>();
+  async function verifyLeaf() {
+    const current = revision.current;
+    setCross({ loading: true });
+    try {
+      const result = await api(p.id + "/cert6", { pem: cert.pem });
+      if (current === revision.current) setCross({ result });
+    } catch (e) {
+      if (current === revision.current)
+        setCross({
+          error:
+            e instanceof Error ? e.message : "Unable to check the public leaf.",
+        });
+    }
+  }
   async function inspect(text: string, issuer?: string) {
+    const current = ++revision.current;
+    set(undefined);
+    setCross(undefined);
     try {
       if (
-        !text.includes("BEGIN CERTIFICATE") ||
+        !/^-----BEGIN CERTIFICATE-----\r?\n[A-Za-z0-9+/=\r\n]+\r?\n-----END CERTIFICATE-----\s*$/.test(
+          text.trim(),
+        ) ||
         text.includes("PRIVATE KEY") ||
         text.length > 32000
       )
@@ -135,7 +156,9 @@ function Certificate() {
       )
         .map((v) => v.toString(16).padStart(2, "0"))
         .join(":");
+      if (current !== revision.current) return;
       set({
+        pem: leaf.toString("pem"),
         san,
         signature,
         lab: !!ca,
@@ -163,7 +186,9 @@ function Certificate() {
     }
   }
   async function lab() {
+    const current = revision.current;
     const data = await api(p.id + "/sites");
+    if (current !== revision.current) return;
     change("127.0.0.1");
     await inspect(data.leaf, data.certificate);
   }
@@ -206,7 +231,13 @@ function Certificate() {
               value={host}
               onChange={(e) => change(e.target.value)}
             />
-            <p>{match ? "SAN text match" : "No SAN text match"}</p>
+            <p>
+              {!host
+                ? "Enter a host to compare SAN text"
+                : match
+                  ? "SAN text match"
+                  : "No SAN text match"}
+            </p>
             <p>
               {cert.lab
                 ? cert.signature
@@ -219,6 +250,30 @@ function Certificate() {
               one-label wildcards. Browser trust, revocation, negotiated
               protocol and cipher are unverified.
             </p>
+            <p>
+              Cross-check sends only this public leaf certificate to the
+              Sudarshana management server for offline parsing. No target
+              connection or certificate storage.
+            </p>
+            <button disabled={cross?.loading} onClick={verifyLeaf}>
+              Cross-check public PEM
+            </button>
+            {cross?.loading && <p>Parsing certificate…</p>}
+            {cross?.error && <p role="alert">{cross.error}</p>}
+            {cross?.result && (
+              <details open>
+                <summary>
+                  {cross.result.sha256 === cert.metadata["SHA-256"]
+                    ? "SHA-256 fingerprints match"
+                    : "Fingerprint mismatch"}
+                </summary>
+                <pre
+                  style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                >
+                  {JSON.stringify(cross.result, null, 2)}
+                </pre>
+              </details>
+            )}
             <button
               onClick={() =>
                 send(24, {
@@ -226,7 +281,7 @@ function Certificate() {
                     "Certificate review · " +
                     cert.valid +
                     " · SAN match " +
-                    !!match +
+                    (host ? !!match : "not compared") +
                     " · " +
                     cert.metadata["SHA-256"],
                 })

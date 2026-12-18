@@ -20,6 +20,9 @@ const { chromium, expect } = require("@playwright/test");
     await open("Target Scope");
     await page.getByLabel("host", { exact: true }).fill("qa.example.org");
     await page.locator("form select").last().selectOption("Approved");
+    await page.getByLabel("reference", { exact: true }).fill("TEST-1");
+    await page.getByLabel("contact", { exact: true }).fill("QA team");
+    await page.getByLabel("expires", { exact: true }).fill("2099-12-31");
     await click("Save rule");
     await expect(page.locator("article table")).toContainText("qa.example.org");
     await open("HTTP Inspector");
@@ -27,10 +30,15 @@ const { chromium, expect } = require("@playwright/test");
       startedDateTime: new Date().toISOString(),
       time: 99,
       request: {
+        headers: [
+          { name: "Cookie", value: "secret" },
+          { name: "Sec-Fetch-Site", value: "same-origin" },
+        ],
         method: "GET",
         url: "https://qa.example.org/status?ignored=secret",
       },
       response: {
+        httpVersion: "h2",
         status: 200,
         headers: [
           { name: "Content-Type", value: "text/html" },
@@ -49,6 +57,26 @@ const { chromium, expect } = require("@playwright/test");
     });
     expect((await request).postData()).not.toContain("secret");
     await expect(page.locator(".toast")).toContainText("imported");
+    await open("Traffic History");
+    await expect(page.locator(".heading").first()).toContainText(
+      "Imported HAR h2",
+    );
+    await page.getByLabel("Server order").selectOption("slowest");
+    const exported = page.waitForEvent("download");
+    await click("Page JSON");
+    const safe = JSON.parse(
+      require("fs").readFileSync(await (await exported).path(), "utf8"),
+    );
+    expect(safe[0].source).toBe("Imported HAR");
+    for (const k of [
+      "body",
+      "note",
+      "host",
+      "path",
+      "requestHeaders",
+      "responseHeaders",
+    ])
+      expect(safe[0]).not.toHaveProperty(k);
     await open("Security Intelligence");
     await click("New assessment");
     await expect(

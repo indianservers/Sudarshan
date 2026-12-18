@@ -241,17 +241,10 @@ def install(app, project, changed):
                     setstate(c, s, "Running", job=job)
             changed(p)
 
-    async def loop():
-        import logging
+    from .health6 import Periodic
 
-        while True:
-            try:
-                await tick()
-            except Exception:
-                logging.getLogger(__name__).error("Local scheduling tick failed")
-            await asyncio.sleep(3)
-
-    app.state.ops_loop = loop
+    scheduler = Periodic("Scheduler", 3, tick)
+    app.state.ops_loop = scheduler.run
     app.state.ops_tick = tick
 
     @app.get(base)
@@ -279,6 +272,14 @@ def install(app, project, changed):
                 p,
             )
             return dict(
+                services={
+                    "Scheduler": scheduler.report(),
+                    **(
+                        {"Retention": app.state.retention.report()}
+                        if hasattr(app.state, "retention")
+                        else {}
+                    ),
+                },
                 worker=w,
                 events=events,
                 schedules=schedules,

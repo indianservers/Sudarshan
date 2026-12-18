@@ -185,6 +185,8 @@ export default function Evidence() {
       (!safeText(data.rule).trim() || !payload.links.length)
     )
       return toast("Enter an assessment rule and link supporting evidence.");
+    if (production && finding && data.status === "Confirmed")
+      return toast("Use assessment review to confirm a finding.");
     let raw = JSON.stringify(payload);
     if (sensitive.test(raw + " " + title))
       return toast("Remove sensitive fields before saving.");
@@ -391,7 +393,13 @@ export default function Evidence() {
           <div className="evgrid">
             {field("folder", "Folder")}
             {field("tags", "Tags")}
-            {field("status", "Review status", status)}
+            {field(
+              "status",
+              "Review status",
+              production && finding
+                ? status.filter((x) => x !== "Confirmed")
+                : status,
+            )}
             {field("severity", "Severity", severity)}
             {field("confidence", "Confidence", [
               "Unassessed",

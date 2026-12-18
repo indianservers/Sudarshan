@@ -20,6 +20,9 @@ const labBlank = {
   path: "/",
   exclude: "",
   state: "Approved",
+  starts: null,
+  reference: "",
+  contact: "",
   expires: null,
   notes: "",
 };
@@ -388,7 +391,10 @@ export default function Manage() {
             </h2>
             <p>
               Record authorization before reviewing observations. Scope alone
-              does not initiate connections.
+              does not initiate connections. Dates use UTC and include both
+              boundary days. Production approval requires an authorization
+              reference, responsible contact and expiry. Use Excluded to deny an
+              overlapping approval.
             </p>
             <table>
               <thead>
@@ -416,10 +422,22 @@ export default function Manage() {
                     <td>{x.expires || "Never"}</td>
                     <td>
                       <span className="badge">
-                        {x.expires &&
-                        x.expires < new Date().toISOString().slice(0, 10)
-                          ? "Expired"
-                          : x.state}
+                        {x.state !== "Approved"
+                          ? x.state
+                          : production &&
+                              (!x.contact?.trim() ||
+                                !x.reference?.trim() ||
+                                !x.expires)
+                            ? "Reapprove"
+                            : x.expires &&
+                                x.expires <
+                                  new Date().toISOString().slice(0, 10)
+                              ? "Expired"
+                              : x.starts &&
+                                  x.starts >
+                                    new Date().toISOString().slice(0, 10)
+                                ? "Scheduled"
+                                : x.state}
                       </span>
                     </td>
                     <td>
@@ -457,6 +475,30 @@ export default function Manage() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 let rules = [...p.rules];
+                if (
+                  production &&
+                  rules.some(
+                    (r, i) =>
+                      i !== index &&
+                      r.state === "Approved" &&
+                      (!r.reference?.trim() ||
+                        !r.contact?.trim() ||
+                        !r.expires),
+                  )
+                ) {
+                  if (
+                    !confirm(
+                      "Other approvals need updated documentation. Mark those rules Pending before saving this change?",
+                    )
+                  )
+                    return;
+                  rules = rules.map((r) =>
+                    r.state === "Approved" &&
+                    (!r.reference?.trim() || !r.contact?.trim() || !r.expires)
+                      ? { ...r, state: "Pending" }
+                      : r,
+                  );
+                }
                 rules[index < 0 ? rules.length : index] = rule;
                 await save({ ...p, rules });
                 setRule(blank);
@@ -487,8 +529,18 @@ export default function Manage() {
                         </select>
                       ) : (
                         <input
-                          type={
+                          required={
+                            production &&
+                            rule.state === "Approved" &&
+                            ["contact", "reference", "expires"].includes(k)
+                          }
+                          min={
                             k === "expires"
+                              ? rule.starts || undefined
+                              : undefined
+                          }
+                          type={
+                            k === "expires" || k === "starts"
                               ? "date"
                               : k === "port"
                                 ? "number"
@@ -499,7 +551,8 @@ export default function Manage() {
                             setRule({
                               ...rule,
                               [k]:
-                                k === "expires" && !e.target.value
+                                (k === "expires" || k === "starts") &&
+                                !e.target.value
                                   ? null
                                   : e.target.value,
                             })

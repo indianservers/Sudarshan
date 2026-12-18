@@ -1,6 +1,8 @@
 # SUDARSHANA
 **Precision. Intelligence. Protection.**  
-Indian Servers Pvt. Ltd. · Phase 5 · Enterprise 1.0.0 preview
+Indian Servers Pvt. Ltd. · Phase 6 · Engineering preview
+
+[Production audit](PHASE_6_AUDIT.md) · [105-screen inventory](docs/phase6_matrix.md) · [Scope upgrade](docs/scope_phase6.md)
 
 [Phase 5 results](PHASE_5_REPORT.md) · [User guide](docs/user5.md) · [Administration](docs/admin5.md) · [Developer guide](docs/developer5.md) · [Release gates](RELEASE_READINESS.md)
 

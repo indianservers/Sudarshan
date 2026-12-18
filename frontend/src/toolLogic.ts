@@ -4,15 +4,26 @@ import xml from "xml-formatter";
 import * as statuses from "statuses";
 import { diffChars, diffWordsWithSpace, diffLines } from "diff";
 const enc = new TextEncoder(),
-  utf = new TextDecoder("utf8", { fatal: true });
+  utf = new TextDecoder("utf8", { fatal: true, ignoreBOM: true });
 const hex = (x: Uint8Array) =>
   Array.from(x, (v) => v.toString(16).padStart(2, "0")).join("");
 const b64 = (x: string) =>
   Uint8Array.from(atob(x.replace(/-/g, "+").replace(/_/g, "/")), (a) =>
     a.charCodeAt(0),
   );
+export function jsonGuard() {
+  const depth = new WeakMap<object, number>();
+  return function (this: any, _: string, v: any) {
+    if (v && typeof v === "object") {
+      const n = (depth.get(this) ?? 0) + 1;
+      if (n > 64) throw Error("JSON nesting exceeds 64");
+      depth.set(v, n);
+    }
+    return v;
+  };
+}
 function pretty(v: any) {
-  return JSON.stringify(v, null, 2);
+  return checked(JSON.stringify(v, jsonGuard(), 2));
 }
 export function checked(s: string) {
   if (enc.encode(s).length > 131072) throw Error("128 KiB limit exceeded");
@@ -69,6 +80,8 @@ export async function transform(
       return Array.from(bytes, (x) =>
         x.toString(radix).padStart(radix === 16 ? 2 : radix === 2 ? 8 : 1, "0"),
       ).join(" ");
+    s = s.trim();
+    if (!s) return "";
     let values = s.trim().split(/\s+/);
     if (radix !== 10 && values.length === 1)
       values = s.match(radix === 16 ? /.{1,2}/g : /.{1,8}/g) || [];
@@ -125,13 +138,30 @@ export async function transform(
         : xml(s, { indentation: "  " });
     case "JWT inspector": {
       const [a, b, c, ...rest] = s.trim().split(".");
-      if (c === undefined || rest.length)
+      if (
+        c === undefined ||
+        rest.length ||
+        ![a, b].every((x) => /^[A-Za-z0-9_-]+$/.test(x)) ||
+        !/^[A-Za-z0-9_-]*$/.test(c)
+      )
         throw Error("Expected three JWT segments");
+      const header = JSON.parse(utf.decode(b64(a))),
+        payload = JSON.parse(utf.decode(b64(b)));
+      if (
+        ![header, payload].every(
+          (v) => v && typeof v === "object" && !Array.isArray(v),
+        ) ||
+        typeof header.alg !== "string" ||
+        !header.alg ||
+        (header.alg === "none") !== !c ||
+        c.length % 4 === 1
+      )
+        throw Error("Invalid JWT structure");
       return (
         "Unverified · signature not checked\n" +
         pretty({
-          header: JSON.parse(utf.decode(b64(a))),
-          payload: JSON.parse(utf.decode(b64(b))),
+          header,
+          payload,
         })
       );
     }
@@ -348,4 +378,80 @@ export function stats(input: string) {
         ),
     ),
   };
+}
+
+export function normalizeDiff(
+  s: string,
+  mode: string,
+  ignore = "",
+  order = true,
+  ends = true,
+  space = false,
+) {
+  checked(s);
+  const guard = jsonGuard();
+  const skip = ignore
+    .split(",")
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+  if (ends) s = s.replace(/\r\n?/g, "\n");
+  if (mode === "JSON")
+    s = JSON.stringify(
+      JSON.parse(s),
+      function (this: any, key: string, v: any) {
+        const next =
+          v && typeof v === "object" && !Array.isArray(v)
+            ? Object.fromEntries(
+                (order ? Object.keys(v).sort() : Object.keys(v))
+                  .filter((k) => !skip.includes(k.toLowerCase()))
+                  .map((k) => [k, v[k]]),
+              )
+            : v;
+        return guard.call(this, key, next);
+      },
+      2,
+    );
+  if (mode === "XML") s = s.replace(/>\s*</g, ">\n<");
+
+  if (mode.startsWith("HTTP")) {
+    const split = /\r?\n\r?\n/.exec(s);
+    const head = split ? s.slice(0, split.index) : s;
+    const body = split ? s.slice(split.index + split[0].length) : "";
+    if (mode === "HTTP body") {
+      if (!split) throw Error("Expected header separator");
+      return body;
+    }
+    const lines = head.trimEnd().split(/\r?\n/);
+    const status = lines[0].startsWith("HTTP/") ? lines.shift() : "";
+    const fields = lines
+      .map((line) => {
+        const i = line.indexOf(":");
+        if (i <= 0) throw Error("Expected header name");
+        return [
+          line.slice(0, i).trim().toLowerCase(),
+          line.slice(i + 1).trim(),
+        ];
+      })
+      .filter(([k]) => !skip.includes(k))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    s = fields.map(([k, v]) => k + ": " + v).join("\n");
+    if (mode === "HTTP response")
+      s = (status ? status + "\n" : "") + s + "\n\n" + body;
+  }
+  if (mode === "Binary metadata")
+    s =
+      "UTF-8 bytes " +
+      new TextEncoder().encode(s).length +
+      "\nCharacters " +
+      [...s].length;
+  return space ? s.replace(/[ \t]+/g, " ").trim() : s;
+}
+
+export function timingDiff(
+  a: { ms: number; size: number },
+  b: { ms: number; size: number },
+) {
+  const delta = (x: number, y: number) =>
+    Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 ? y - x : null;
+  return { ms: delta(a.ms, b.ms), bytes: delta(a.size, b.size) };
 }

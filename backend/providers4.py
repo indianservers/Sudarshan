@@ -6,7 +6,7 @@ from typing import Literal
 import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from .db import engine, uid, rows, audit, now
+from .db import MODE, engine, uid, rows, audit, now
 
 LOCAL = {"Ollama", "llama.cpp"}
 CLOUD = {
@@ -96,7 +96,11 @@ def configs(c, p):
             cloud=v in CLOUD,
             config=cfg,
             endpoint=endpoint,
-            ready=bool(endpoint and (v in LOCAL or os.getenv(keyname(v)))),
+            ready=bool(
+                MODE == "production"
+                and endpoint
+                and (v in LOCAL or os.getenv(keyname(v)))
+            ),
         )
 
 
@@ -113,6 +117,7 @@ def options(c, p):
 
 
 def get(p, i):
+    check(i != "offline" and MODE == "production")
     with engine.connect() as c:
         check(any(x["id"] == i for x in options(c, p)))
         return next(x for x in configs(c, p) if x["id"] == i)
@@ -238,6 +243,7 @@ def decode(v, x, tokens):
 
 
 def client():
+    check(MODE == "production")
     return httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=120)
 
 
@@ -406,6 +412,7 @@ def install(app, project, changed):
 
     @app.get(base + "/discover")
     async def discover(p: str, vendor: Literal["Ollama", "llama.cpp"], port: int):
+        check(MODE == "production")
         with engine.connect() as c:
             project(c, p)
             check(options(c, p))

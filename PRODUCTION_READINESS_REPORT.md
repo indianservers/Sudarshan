@@ -1,5 +1,7 @@
 # SUDARSHANA production readiness
 
+See the [Phase 6 audit](PHASE_6_AUDIT.md) for current scope requirements, data retention and verification. Earlier results below are historical.
+
 **Release decision — blocked.** The verified deliverable is a local, single-operator workspace for offline review. The production setting isolates data and disables laboratory functions. It does not enable remote transport. No staging hostname or authorized read-only API route was supplied. No external sites were used.
 
 [Source audit of all 52 screens and five phases](FUNCTIONALITY_MATRIX.md) · [Phase 3 implementation](PHASE_3_REPORT.md) · [Test screenshots](docs/phase3/README.md)
@@ -11,7 +13,7 @@ Select the mode before starting the process. The application authenticates its b
 | SUDARSHANA_MODE | Default database | Behavior |
 |---|---|---|
 | demo (default) | sudarshana.db | Fictional Atlas project and generated records on first use. Synthetic lab and sample tools available. |
-| test | sudarshana.test.db | Separate seeded workspace and controlled fixtures. Regression runner uses temporary files. Timings and IDs vary. |
+| test | Temporary database by default | Separate seeded workspace and controlled fixtures. Regression runner uses temporary files. Timings and IDs vary. |
 | production | sudarshana.production.db | Empty first start. Explicit project creation and approved scope. Limited offline imports, stored analytics, local file reviews, evidence, triage and exports. |
 
 SUD_DB can select a different file, subject to the same binding. Demo and test share lab code. A badge identifies the active mode. In production the backend rejects fixture generation, synthetic plans, lab-only rule previews, replay, echo, lab listeners and workflow/test dispatch. The UI removes the corresponding destinations. Production projects can use remote hostnames and explicit ports for offline records. A rule grants no independent proof of ownership.

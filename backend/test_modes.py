@@ -13,6 +13,16 @@ def run(mode, db, code):
     )
 
 
+def test_temporary_default():
+    result = run(
+        "test", "", "from backend.db import default_db,init; init();print(default_db)"
+    )
+    assert result.returncode == 0, result.stderr
+    assert "sudarshana-test-" in result.stdout and not os.path.exists(
+        result.stdout.strip()
+    )
+
+
 def test_binding(tmp_path):
     code = "from backend.db import init; init()"
     db = tmp_path / "workspace.db"
@@ -39,7 +49,10 @@ from starlette.websockets import WebSocketDisconnect
 with TestClient(app, base_url=origin, headers={"Authorization": "Bearer " + key}) as api:
     assert api.get("/api/bootstrap").json() == {"mode":"production"}
     assert api.get("/api/projects").json() == []
-    p = api.post("/api/projects", json={"name":"Real", "rules":[dict(host="127.0.0.1", port=8877, path="/", scheme="http", state="Approved")]}).json()
+    scope = dict(host="127.0.0.1",port=8877,path="/",scheme="http",state="Approved")
+    assert api.post("/api/projects",json={"name":"Real","rules":[scope]}).status_code == 422
+    scope.update(reference="TEST",contact="QA",expires="2099-12-31")
+    p = api.post("/api/projects",json={"name":"Real","rules":[scope]}).json()
     base = "/api/" + p
     rule = api.get(base+"/assess").json()["rules"][0]["id"]
     for route, payload in [

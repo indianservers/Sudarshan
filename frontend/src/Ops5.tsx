@@ -93,6 +93,27 @@ function Workspace() {
               <span className="badge">
                 Local worker · {w?.state || "Unregistered"}
               </span>
+              {Object.entries(d.services ?? {}).map(
+                ([name, record]: [string, any]) => (
+                  <span
+                    key={name}
+                    title={
+                      record.lastSuccess
+                        ? "Last success UTC " + date(record.lastSuccess)
+                        : "No successful cycle yet"
+                    }
+                  >
+                    {name} · {record.state}
+                    {record.error
+                      ? " (" +
+                        record.error +
+                        ", " +
+                        record.failures +
+                        " failures)"
+                      : ""}
+                  </span>
+                ),
+              )}
               {[82, 83, 84, 85]
                 .filter((x) => x !== page)
                 .map((x) => (

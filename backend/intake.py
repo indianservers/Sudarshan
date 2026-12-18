@@ -20,6 +20,8 @@ class Observation(BaseModel):
     ms: int = Field(ge=0, le=86400000)
     size: int = Field(ge=0, le=2**53 - 1)
     mime: str = Field(pattern=r"^[a-z0-9.+_-]+/[a-z0-9.+_-]+$", max_length=120)
+    protocol: Literal["", "HTTP/1.0", "HTTP/1.1", "HTTP/2", "HTTP/3", "h2", "h3"] = ""
+    requestHeaders: list[list[str]] = Field(default_factory=list, max_length=16)
     captured: str = Field(max_length=60)
     headers: list[list[str]] = Field(max_length=128, strict=False)
 
@@ -31,17 +33,41 @@ class Batch(BaseModel):
     records: list[Observation] = Field(min_length=1, max_length=100)
 
 
+def safe_headers(pairs):
+    # Retain only standardized, bounded values. Ignore unknown and free-form fields.
+    allowed = {
+        "content-type": r"(?:application/(?:json|xml|soap\+xml|x-www-form-urlencoded)|text/(?:html|plain|css|xml)|image/(?:png|jpeg|webp))(?:;\s*charset=utf-8)?",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "deny|sameorigin",
+        "sec-fetch-mode": "cors|no-cors|navigate|same-origin|websocket",
+        "sec-fetch-site": "cross-site|same-origin|same-site|none",
+        "content-encoding": "gzip|br|deflate|identity|zstd",
+    }
+    result = []
+    for pair in pairs:
+        require(len(pair) == 2)
+        key, value = pair
+        pattern = allowed.get(key.lower())
+        if (
+            pattern
+            and len(value) <= 100
+            and re.fullmatch(pattern, value, re.I | re.ASCII)
+        ):
+            result.append([key.lower(), value])
+    return result
+
+
 def prepare(cfg, item):
     r = item.model_dump()
     require(int(item.host.partition(":")[2] or 1) <= 65535)
     require(permitted(cfg, r), 403)
     if MODE == "production":
         hostname = item.host.partition(":")[0].lower().rstrip(".")
-        require(
-            hostname not in {"localhost", "127.0.0.1", "::1"}
-            and not hostname.endswith((".test", ".invalid", ".localhost")),
-            403,
-        )
+        # Project-approved local development archives are valid evidence.
+        # Bundled fixture identifiers remain reserved.
+        require(not hostname.endswith((".test", ".invalid")), 403)
+        if hostname in {"localhost", "127.0.0.1"} or hostname.endswith(".localhost"):
+            require(item.host.partition(":")[2] not in {"8877", "8878", "8879"}, 403)
     try:
         captured = datetime.fromisoformat(item.captured)
         require(captured.tzinfo is not None)
@@ -77,7 +103,7 @@ def prepare(cfg, item):
             require(key not in headers)
             headers[key] = value
     require(headers, 422)
-    # Only derived, fixed-vocabulary check outcomes survive this request.
+    # Cookie values and raw policy strings are never persisted.
     checks = analyze(dict(r, headers=headers, body=""))
     values = insert(
         None,
@@ -96,6 +122,9 @@ def prepare(cfg, item):
     return values, dict(
         source="Operator-imported HAR",
         captured=stamp,
+        protocol=item.protocol,
+        requestHeaders=safe_headers(item.requestHeaders),
+        responseHeaders=safe_headers(item.headers),
         checks=checks,
         versions={rule["id"]: rule["version"] for rule in RULES},
     )

@@ -33,6 +33,9 @@ if __name__ == "__main__":
                 port=443,
                 scheme="https",
                 state="Approved",
+                reference="TEST-1",
+                contact="QA team",
+                expires="2099-12-31",
             )
             p = api.post(
                 "/api/projects", json=dict(name="Contract", rules=[rule])
@@ -60,6 +63,17 @@ if __name__ == "__main__":
                 ),
             ).is_success
             assert api.delete(base + "/documents/" + evidence).status_code == 409
+            assert (
+                api.post(
+                    base + "/documents",
+                    json=dict(
+                        kind="finding",
+                        title="Manual",
+                        data=dict(status="Confirmed", rule="A", links=[evidence]),
+                    ),
+                ).status_code
+                == 422
+            )
             row = dict(
                 host=host,
                 path="/api/data",
@@ -67,6 +81,11 @@ if __name__ == "__main__":
                 scheme="https",
                 status=200,
                 ms=34,
+                protocol="HTTP/2",
+                requestHeaders=[
+                    ["Authorization", "DO_NOT_KEEP"],
+                    ["Sec-Fetch-Site", "same-origin"],
+                ],
                 size=198,
                 mime="application/json",
                 captured=datetime.now(timezone.utc).isoformat(),
@@ -95,6 +114,23 @@ if __name__ == "__main__":
             assert not api.get(base + "/data").json()["items"]
             resp = post([row])
             assert resp.is_success, resp.text
+            assert api.get(base + "/data?order=invalid").status_code == 422
+            assert post([dict(row, ms=80, size=1, status=202)]).is_success
+            item = api.get(base + "/data?order=slowest&limit=1").json()["items"][0]
+            assert item["ms"] == 80 and item["source"] == "Imported HAR"
+            assert item["protocol"] == "HTTP/2"
+            assert item["requestHeaders"] == [["sec-fetch-site", "same-origin"]]
+            assert item["responseHeaders"] == [["x-content-type-options", "nosniff"]]
+            assert (
+                api.get(base + "/data?order=largest&limit=1").json()["items"][0]["ms"]
+                == 34
+            )
+            assert (
+                api.get(base + "/data?order=slowest&limit=1&page=1").json()["items"][0][
+                    "ms"
+                ]
+                == 34
+            )
             plan = dict(
                 title="Offline",
                 source="Traffic",
@@ -124,3 +160,62 @@ if __name__ == "__main__":
         assert report["records"][0]["checks"][1]["finding"]
         assert "DO_NOT_KEEP" not in str(data)
         assert api.get("/api/unknown/reports/" + j).status_code == 404
+        if sys.argv[1] == "read":
+            from .db import engine
+            import json
+
+            ident = report["records"][0]["checks"][1]["finding"]
+            with engine.connect() as c:
+                finding = json.loads(
+                    c.exec_driver_sql(
+                        "select data from documents where id=?", (ident,)
+                    ).scalar_one()
+                )
+            update = dict(
+                status="Confirmed",
+                links=finding["links"],
+                severity=finding["severity"],
+                confidence=finding["confidence"],
+                reason="Reviewed primary record",
+                reviewer="QA",
+            )
+            review = base + "/review/" + ident
+            assert api.post(review, json={**update, "reviewer": ""}).status_code == 422
+            assert api.post(review, json=update).is_success
+            assert api.post(
+                "/api/projects?p=" + p, json=dict(name="Revoked", rules=[])
+            ).is_success
+            assert api.post(review, json=update).status_code == 403
+            for port in [8878, 8000]:
+                local = dict(
+                    host="127.0.0.1",
+                    port=port,
+                    scheme="https",
+                    path="/",
+                    state="Approved",
+                    contact="QA",
+                    reference="DEV",
+                    expires="2099-01-01",
+                )
+                assert api.post(
+                    "/api/projects?p=" + p, json=dict(name="Development", rules=[local])
+                ).is_success
+                observed = dict(
+                    host="127.0.0.1:" + str(port),
+                    scheme="https",
+                    path="/",
+                    method="GET",
+                    ms=10,
+                    size=10,
+                    mime="text/html",
+                    captured=datetime.now(timezone.utc).isoformat(),
+                    headers=[["content-type", "text/html"]],
+                    status=200,
+                )
+                result = api.post(
+                    base + "/observations",
+                    json=dict(
+                        authorized=True, completeHeaders=True, records=[observed]
+                    ),
+                )
+                assert result.status_code == (403 if port == 8878 else 200)

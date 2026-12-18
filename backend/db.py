@@ -6,7 +6,20 @@ MODE = os.getenv("SUDARSHANA_MODE", "demo")
 if MODE not in ("demo", "test", "production"):
     raise RuntimeError("Invalid SUDARSHANA_MODE")
 default_db = "sudarshana.db" if MODE == "demo" else f"sudarshana.{MODE}.db"
-engine = create_engine("sqlite:///" + os.getenv("SUD_DB", default_db))
+if MODE == "test" and not os.getenv("SUD_DB"):
+    import tempfile
+    from pathlib import Path
+
+    _temporary_store = tempfile.TemporaryDirectory(prefix="sudarshana-test-")
+    default_db = str(Path(_temporary_store.name) / "test.db")
+engine = create_engine("sqlite:///" + (os.getenv("SUD_DB") or default_db))
+
+
+if MODE == "test" and not os.getenv("SUD_DB"):
+    import atexit
+
+    # SQLite pooled handles must close before Windows can unlink the test database.
+    atexit.register(engine.dispose)
 
 
 def require_lab():

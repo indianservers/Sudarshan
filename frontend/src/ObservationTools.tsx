@@ -38,7 +38,33 @@ function reduceEntry(entry: any) {
       ],
     ];
   });
+  const version = String(response.httpVersion ?? "").toLowerCase();
+  const protocol: Record<string, string> = {
+    "http/1.0": "HTTP/1.0",
+    "http/1.1": "HTTP/1.1",
+    "http/2": "HTTP/2",
+    "http/2.0": "HTTP/2",
+    "http/3": "HTTP/3",
+    h2: "h2",
+    h3: "h3",
+  };
   return {
+    protocol: Object.hasOwn(protocol, version) ? protocol[version] : "",
+    requestHeaders: (request.headers ?? []).flatMap(({ name, value }: any) => {
+      const key = name.toLowerCase();
+      if (
+        (key === "sec-fetch-site" &&
+          /^(same-origin|same-site|cross-site|none)$/i.test(value)) ||
+        (key === "sec-fetch-mode" &&
+          /^(navigate|cors|no-cors|same-origin|websocket)$/i.test(value)) ||
+        (key === "content-type" &&
+          /^(application\/(json|xml|soap\+xml|x-www-form-urlencoded)|text\/(plain|xml))(; *charset=utf-8)?$/i.test(
+            value,
+          ))
+      )
+        return [[key, value]];
+      return [];
+    }),
     host: url.host,
     path: url.pathname,
     scheme: url.protocol.slice(0, -1),
@@ -74,7 +100,7 @@ export function ObservationTools({ projectId }: { projectId: string }) {
             records.length +
             " records from " +
             Array.from(new Set(records.map((r: any) => r.host))).join(", ") +
-            "? Confirm this is an authorized capture with complete response headers and no sensitive paths. Only use genuine captures in production. This computes built-in policy checks locally and stores metadata without bodies.",
+            "? Confirm this is an authorized capture with complete response headers and no sensitive paths. Only use genuine captures in production. This computes built-in policy checks locally and stores selected standardized headers and metadata without bodies.",
         )
       )
         return;
@@ -129,7 +155,7 @@ export function ObservationTools({ projectId }: { projectId: string }) {
         Import HAR metadata
       </button>
       <button onClick={report}>Latest assessment report</button>
-      <small>Offline · Header checks and timing only · No live proxy</small>
+      <small>Offline · Selected headers and timing · No live proxy</small>
     </div>
   );
 }

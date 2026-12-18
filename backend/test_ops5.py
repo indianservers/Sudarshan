@@ -50,6 +50,7 @@ if __name__ == "__main__":
         when = db.now() + 300
         a = dict(profile="Headers", limit=2, due=when)
         assert schedule(**a).status_code == 403
+        assert state()["services"]["Scheduler"]["state"] == "Not started"
         do("Register")
         assert state()["worker"]["state"] == "Online"
         do("Drain")

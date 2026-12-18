@@ -4,7 +4,16 @@ import Decoder7 from "./Decoder7";
 import { production } from "./mode";
 import React, { useState as state, useRef, useMemo } from "react";
 import { Copy, Download, ArrowRight, Play, Star } from "lucide-react";
-import { stats, transform, compare, checked, steps, tools } from "./toolLogic";
+import {
+  timingDiff,
+  normalizeDiff,
+  stats,
+  transform,
+  compare,
+  checked,
+  steps,
+  tools,
+} from "./toolLogic";
 import { useApp, toast, download, pref } from "./core";
 import "./utilities.css";
 function load(set: (s: string) => void) {
@@ -57,7 +66,7 @@ function Transform({ box }: any) {
     revision.current++;
     inspect(undefined);
     show("");
-  }, [text, chain, key]);
+  }, [text, chain, key, file, other]);
   async function run() {
     const id = ++revision.current;
     try {
@@ -82,6 +91,7 @@ function Transform({ box }: any) {
           ...history.slice(0, 8),
         ]);
     } catch {
+      if (id !== revision.current) return;
       show("");
       toast("Unable to transform. Check input, format and size.");
     }
@@ -394,6 +404,49 @@ function Transform({ box }: any) {
     </div>
   );
 }
+function TimingDiff() {
+  const { d } = useApp();
+  const [ids, pick] = state(["", ""]);
+  const rows = d.items;
+  const [a, b] = ids.map((id) => rows.find((x: any) => x.id === id));
+  const delta = a && b ? timingDiff(a, b) : null;
+  return (
+    <details>
+      <summary>
+        Compare recorded duration and size · current traffic page
+      </summary>
+      <div className="bar">
+        {ids.map((id, i) => (
+          <select
+            key={i}
+            aria-label={i ? "Revised record" : "Original record"}
+            value={rows.some((r: any) => r.id === id) ? id : ""}
+            onChange={(e) =>
+              pick(ids.map((x, j) => (j === i ? e.target.value : x)))
+            }
+          >
+            <option value="">{i ? "Revised record" : "Original record"}</option>
+            {rows.map((r: any) => (
+              <option key={r.id} value={r.id}>
+                {r.id} · {r.method} · {r.status} · {r.ms} ms · {r.size} B
+              </option>
+            ))}
+          </select>
+        ))}
+        {delta && (
+          <strong>
+            Revised minus original · {delta.ms ?? "Unavailable"} ms ·{" "}
+            {delta.bytes ?? "Unavailable"} B
+          </strong>
+        )}
+      </div>
+      <p>
+        Uses stored response metrics independently of pasted text. Size may
+        differ from declared Content-Length.
+      </p>
+    </details>
+  );
+}
 function Diff() {
   const { bridge, store, docs = [], send } = useApp(),
     [a, A] = state<string>(bridge?.left ?? bridge?.text ?? ""),
@@ -413,45 +466,8 @@ function Diff() {
     [pos, position] = state(-1);
   const pending = useRef<number[]>([-1, -1]);
   const result = useMemo(() => {
-    function norm(s: string) {
-      const skip = ignore
-        .split(",")
-        .map((x) => x.trim().toLowerCase())
-        .filter(Boolean);
-      if (ends) s = s.replace(/\r\n?/g, "\n");
-      if (mode === "JSON")
-        s = JSON.stringify(
-          JSON.parse(s),
-          (_, v) =>
-            v && typeof v === "object" && !Array.isArray(v)
-              ? Object.fromEntries(
-                  (order ? Object.keys(v).sort() : Object.keys(v))
-                    .filter((k) => !skip.includes(k.toLowerCase()))
-                    .map((k) => [k, v[k]]),
-                )
-              : v,
-          2,
-        );
-      if (mode === "XML") s = s.replace(/>\s*</g, ">\n<");
-      if (mode.startsWith("HTTP")) {
-        const [headers, ...body] = s.split(/\r?\n\r?\n/);
-        s =
-          headers
-            .split(/\r?\n/)
-            .filter((x) => !skip.includes(x.split(":")[0].toLowerCase()))
-            .sort()
-            .join("\n") +
-          "\n\n" +
-          body.join("\n\n");
-      }
-      if (mode === "Binary metadata")
-        s =
-          "UTF-8 bytes " +
-          new TextEncoder().encode(s).length +
-          "\nCharacters " +
-          [...s].length;
-      return space ? s.replace(/[ \t]+/g, " ").trim() : s;
-    }
+    const norm = (s: string) =>
+      normalizeDiff(s, mode, ignore, order, ends, space);
     try {
       return compare(norm(a), norm(b), mode);
     } catch {
@@ -504,6 +520,7 @@ function Diff() {
               "XML",
               "HTTP headers",
               "HTTP response",
+              "HTTP body",
               "Binary metadata",
             ]}
           />
@@ -526,6 +543,7 @@ function Diff() {
             onChange={(e) => G(e.target.value)}
           />
         </div>
+        <TimingDiff />
         <div className="utPair">
           {[
             [a, A],
@@ -690,9 +708,13 @@ function Bars({ data }: { data: [string, number][] }) {
   );
 }
 function Tokens() {
-  const [text, set] = state(""),
+  const [text, updateText] = state(""),
     [hidden, hide] = state(true),
     [raw, run] = state("");
+  function set(v: string) {
+    updateText(v);
+    run("");
+  }
   const s = useMemo(() => stats(raw), [raw]);
   return (
     <>
@@ -750,7 +772,9 @@ function Tokens() {
         <p>
           Analysis stays in memory. Shannon entropy measures pooled character
           frequencies in bits per character. A high estimate alone cannot
-          establish unpredictability or cryptographic security.
+          establish unpredictability or cryptographic security. Small or
+          correlated samples can bias estimates. Position counts cover the first
+          24 characters.
         </p>
         <div className="bar">
           {Object.entries({

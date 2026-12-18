@@ -1,3 +1,4 @@
+import { production } from "./mode";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useApp, api, toast, date, names } from "./core";
@@ -113,6 +114,12 @@ function Workspace({ page, base }: any) {
           ),
         )}
       </div>
+      {!production && (
+        <p role="status">
+          Provider connections are disabled in demo and test modes. Offline
+          evidence rules remain available.
+        </p>
+      )}
       {(busy || status) && <p role="status">{busy || status}</p>}
       {page < 63 ? (
         <div className="pv4cols">
@@ -157,7 +164,7 @@ function Workspace({ page, base }: any) {
                   {field("port", "Loopback port", 1024, 65535)}
                   <button
                     type="button"
-                    disabled={!!busy || !enabled}
+                    disabled={!production || !!busy || !enabled}
                     onClick={() =>
                       run("Checking runtime…", async () => {
                         discover([]);

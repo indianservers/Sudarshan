@@ -1,5 +1,6 @@
 import sys, secrets, os, webbrowser, threading, time, json
 from datetime import date
+from .scope6 import valid_grant
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, WebSocket, Query
 from fastapi.responses import Response
@@ -67,6 +68,9 @@ class Rule(BaseModel):
     path: str = Field(pattern=r"^/[a-zA-Z0-9/_-]*$")
     exclude: str = Field("", pattern=r"^(/[a-zA-Z0-9/_-]*)?$")
     state: Literal["Approved", "Pending", "Excluded"]
+    starts: date | None = None
+    reference: str = ""
+    contact: str = ""
     expires: date | None = None
     notes: str = ""
 
@@ -80,12 +84,12 @@ def allowed(rules, path, scheme, port=8877):
             r.host.lower().rstrip(".") != "127.0.0.1"
             or r.port != port
             or r.scheme != scheme
-            or not path.startswith(r.path)
+            or not (path == r.path or path.startswith(r.path.rstrip("/") + "/"))
         ):
             continue
         if r.state == "Excluded" or r.exclude and path.startswith(r.exclude):
             return False
-        if r.state == "Approved" and (not r.expires or r.expires >= date.today()):
+        if valid_grant(r.model_dump(), MODE == "production"):
             ok = True
     return ok
 
@@ -126,6 +130,19 @@ def projects():
 
 @app.post("/api/projects")
 def save(data: Project, p: str = ""):
+    for rule in data.rules:
+        if rule.starts and rule.expires and rule.starts > rule.expires:
+            raise HTTPException(422, "Start date must not follow expiry")
+        if (
+            MODE == "production"
+            and rule.state == "Approved"
+            and (
+                not rule.reference.strip()
+                or not rule.contact.strip()
+                or not rule.expires
+            )
+        ):
+            raise HTTPException(422, "Approval requires reference, contact and expiry")
     cfg = data.model_dump_json(exclude={"name"})
     with engine.begin() as c:
         if p:
@@ -185,6 +202,7 @@ def data(
     limit: int = Query(100, ge=1, le=500),
     ws: bool = False,
     path: str = "",
+    order: Literal["newest", "oldest", "slowest", "largest", "status"] = "newest",
     minimum: int = 0,
     mime: str = "",
 ):
@@ -223,13 +241,43 @@ def data(
         def dist(k):
             return get(k + " name,count(*) value", "group by 1 order by 2 desc")
 
+        ordering = {
+            "newest": "t desc",
+            "oldest": "t asc",
+            "slowest": "ms desc",
+            "largest": "size desc",
+            "status": "status desc",
+        }[order]
+        items = get(
+            "*",
+            f"order by {ordering},rowid desc limit {limit} offset {page*limit}",
+            " and sid!=''" if ws else " and sid=''",
+        )
+        if items:
+            ids = [i["id"] for i in items]
+            sources = {
+                m["id"]: json.loads(m["data"])
+                for m in rows(
+                    c,
+                    "select id,data from observation_metadata where id in ("
+                    + ",".join("?" for _ in ids)
+                    + ")",
+                    *ids,
+                )
+            }
+            for item in items:
+                meta = sources.get(item["id"], {})
+                item["source"] = (
+                    "Imported HAR"
+                    if meta.get("source") == "Operator-imported HAR"
+                    else "Unverified" if MODE == "production" else "Lab / synthetic"
+                )
+                for field in ("requestHeaders", "responseHeaders", "protocol"):
+                    if field in meta:
+                        item[field] = meta[field]
         return dict(
             retention=retention,
-            items=get(
-                "*",
-                f"order by t desc,rowid desc limit {limit} offset {page*limit}",
-                " and sid!=''" if ws else " and sid=''",
-            ),
+            items=items,
             total=get("count(*) n")[0]["n"],
             channels=get("count(distinct sid) n,count(*) messages", "", " and sid!=''")[
                 0
@@ -382,10 +430,9 @@ def prune():
                 changed(r["p"])
 
 
-async def cleanup():
-    while True:
-        await asyncio.to_thread(prune)
-        await asyncio.sleep(3600)
+from .health6 import Periodic
+
+app.state.retention = Periodic("Retention", 3600, lambda: asyncio.to_thread(prune))
 
 
 from contextlib import asynccontextmanager
@@ -393,7 +440,7 @@ from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifecycle(app):
-    task = asyncio.create_task(cleanup())
+    task = asyncio.create_task(app.state.retention.run())
     worker = asyncio.create_task(app.state.ops_loop())
     try:
         yield
@@ -434,9 +481,10 @@ workbench = install(app, project, allowed, changed, key, origin, lab)
 from .assessment import install as install_assessment
 
 install_assessment(app, project, changed)
-from . import intake
+from . import intake, cert6
 
 intake.install(app, project, changed)
+cert6.install(app, project)
 from . import astra, analytics4, providers4, ext4
 
 from . import reports5, ops5, release5, map6, lab6, search8
